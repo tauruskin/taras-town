@@ -24,9 +24,8 @@ nothing but the hub:
   (no DOM) and `index.html`. Documented in `games/lumo/README.md`. It has no
   test suite in this repo yet. It was made in Ukrainian, English and Polish
   with a written story and words on its menus, and it has a boss per world,
-  so it does not follow "almost no text" above; no exception for that has
-  been recorded, and whether to grant one or cut the words is the user's
-  call.
+  so it does not follow "almost no text" above. The user granted it a named
+  exception for that on Dec 14 2026; see the rule itself below.
 
 There is deliberately **no shared code between the games**, and none should be
 invented: two games is not enough to know what a shared layer should be, and
@@ -72,6 +71,13 @@ any game added later:
     words and check the screen still works. If a future screen wants a label,
     hold it to the same test rather than to this precedent — a rule with one
     stated exception survives; a rule with an unexamined one does not.
+  - **Lumo gets one narrow, named exception, granted by the user on Dec 14
+    2026.** It keeps its written story, its menus and its signs, in Ukrainian,
+    English and Polish, because it was asked for as a game with a story in
+    words. That is Lumo's alone: Taras Town, Pushkar Ball and any future game
+    keep the rule exactly as written above, and a future game wanting the
+    same latitude needs its own named exception, not an assumption that this
+    one extends to it. Every other hub rule still applies to Lumo in full.
 - **Relative paths only.** GitHub Pages serves from `/taras-town/`, so a leading
   `/` silently looks at the top of the whole site and fails.
 - **Nothing leaves the phone** except, in a shared game, position, a name, and
