@@ -10,7 +10,7 @@ The hub itself (`index.html`, `css/hub.css`, `js/hub.js`, `manifest.json`,
 `sw.js`, `icons/`) is deliberately tiny: it shows tiles and registers the one
 service worker for the whole site.
 
-There are **two games**, each living entirely in its own folder, sharing
+There are **three games**, each living entirely in its own folder, sharing
 nothing but the hub:
 
 - **Taras Town** — `games/taras-town/`. An open-world town. Documented in
@@ -19,6 +19,14 @@ nothing but the hub:
 - **Pushkar Ball** — `games/pushkar-ball/`. A rolling-ball platformer.
   Documented in `games/pushkar-ball/README.md`, its tests in
   `games/pushkar-ball/tests/README.md`.
+- **Lumo** — `games/lumo/`. A rolling-ball platformer in two worlds, added
+  Dec 2026 at the user's request as a finished game: two files, `core.js`
+  (no DOM) and `index.html`. Documented in `games/lumo/README.md`. It has no
+  test suite in this repo yet. It was made in Ukrainian, English and Polish
+  with a written story and words on its menus, and it has a boss per world,
+  so it does not follow "almost no text" above; no exception for that has
+  been recorded, and whether to grant one or cut the words is the user's
+  call.
 
 There is deliberately **no shared code between the games**, and none should be
 invented: two games is not enough to know what a shared layer should be, and

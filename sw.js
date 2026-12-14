@@ -106,6 +106,12 @@ const PRECACHE = [
   './games/pushkar-ball/js/circuits.js',
   './games/pushkar-ball/js/flow.js',
   './games/pushkar-ball/js/save.js',
+
+  // Lumo. Two files and nothing else: every shape is drawn and every sound
+  // synthesised, and it uses the fonts already on the phone, so it opens
+  // offline whole.
+  './games/lumo/index.html',
+  './games/lumo/core.js',
 ];
 
 self.addEventListener('install', (event) => {

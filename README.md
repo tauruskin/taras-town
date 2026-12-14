@@ -24,6 +24,7 @@ other one.
 | --- | --- |
 | [`games/taras-town/`](games/taras-town/) | An open-world town to wander, drive and swim around. See its own README for everything about it. |
 | [`games/pushkar-ball/`](games/pushkar-ball/) | A rolling-ball platformer: momentum, slopes, moving platforms, pushable crates. See its own README. |
+| [`games/lumo/`](games/lumo/) | Lumo and the Ink Night: a rolling-ball platformer in two worlds with a boss each, in Ukrainian, English and Polish. See its own README. |
 
 ## Running it on your own computer
 

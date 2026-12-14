@@ -138,6 +138,11 @@ html, body {
   box-shadow: 0 8px 0 #A32615;
 }
 
+#hub-screen .tile.lumo .art {
+  background: #8A5CC7;
+  box-shadow: 0 8px 0 #5B3592;
+}
+
 /* Only the square depresses. The name staying put is what makes the square
    read as the button. */
 #hub-screen .tile:active .art {
