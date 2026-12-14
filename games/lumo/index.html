@@ -39,7 +39,7 @@ body.compact #stage{margin:0;border-radius:0;box-shadow:none}
 @media (max-width:520px){h1{font-size:18px}h1 span{display:none}header{padding:6px 10px}#stage{margin:0 6px 6px;border-radius:12px}}
 #bHome{width:44px;padding:0;display:grid;place-items:center}
 #bHome svg{width:24px;height:24px;fill:var(--ink)}
-#bHome.off{display:none}
+#bHome.off,#bHome.gone{display:none}
 body.compact #bHome{width:36px}
 /* Landscape only, like every game in Pushkar Games: portrait is covered and
    asks for a turn, without a word. */
@@ -82,7 +82,23 @@ function resize() {
   sc = Math.min(H/(touchOn ? 500 : 540), W/620);
 }
 let compact = false;
+const appEl = document.getElementById('app');
+/* Some phones, an installed web app on Android among them, report a page as
+   tall as the whole screen while the status bar still covers its top, so the
+   bottom of the game hung off the screen. The page can never be taller than
+   the screen's short side when it is held sideways, so it is held to that. */
+function fitApp() {
+  let h = innerHeight;
+  if (window.visualViewport && visualViewport.height > 0) h = Math.min(h, visualViewport.height);
+  const scr0e = window.screen, sw = scr0e && scr0e.width, sh = scr0e && scr0e.height;
+  if (innerWidth > innerHeight && sw > 0 && sh > 0) h = Math.min(h, Math.min(sw, sh));
+  if (appEl && appEl.style) appEl.style.height = Math.round(h) + 'px';
+}
+/* On a short screen the header floats over the top of the picture, so every
+   menu screen keeps this much clear for it. */
+const TOP = () => compact ? 44 : 0;
 function layout() {
+  fitApp();
   const c = innerHeight < 520 && innerWidth > innerHeight;
   if (c !== compact) { compact = c; document.body.classList.toggle('compact', c); }
   resize();
@@ -770,11 +786,12 @@ function drawHUD() {
 }
 function card(title, sub, h) {
   scr0(); cx.fillStyle = 'rgba(18,10,28,.55)'; cx.fillRect(0,0,W,H);
-  const w = Math.min(420, W-32), ch = h || 240, x = (W-w)/2, y = (H-ch)/2;
+  const t0 = TOP(), room = H - t0 - 12, w = Math.min(420, W-32), ch = Math.min(h || 240, room), x = (W-w)/2, y = t0 + (H - t0 - ch)/2;
+  const tight = ch < 240;
   cx.fillStyle = '#2f2045'; rr(x, y, w, ch, 22); cx.fill(); cx.strokeStyle = '#6a5088'; cx.lineWidth = 2; cx.stroke();
-  text(title, W/2, y + 42, Math.min(34, w*0.09), '#fff3dd', 700);
-  if (sub) text(sub, W/2, y + 78, 16, '#d8c3e6', 700, BF);
-  return {x, y, w, h:ch};
+  text(title, W/2, y + (tight ? 32 : 42), Math.min(tight ? 28 : 34, w*0.09), '#fff3dd', 700);
+  if (sub) text(sub, W/2, y + (tight ? 60 : 78), tight ? 14 : 16, '#d8c3e6', 700, BF);
+  return {x, y, w, h:ch, tight};
 }
 function drawTitle() {
   drawBG(0, tAll*30, 0, sc);
@@ -782,13 +799,15 @@ function drawTitle() {
   const gy = H*0.8;
   cx.fillStyle = '#5c3b55'; cx.fillRect(0, gy, W, H-gy);
   cx.fillStyle = '#98c866'; cx.fillRect(0, gy-4, W, 9);
-  const R = Math.max(22, Math.min(46, H*0.07)), ph = (tAll*1.6)%1, hop = RM ? 0 : Math.abs(Math.sin(tAll*2.4))*H*0.12;
-  drawLumo(W*0.5, gy - R - hop, R, tAll*3, 1, hop < 4 ? 0.4 : 0, false, 200);
-  drawSmudge(W*0.18, gy - 20, 20, 1, tAll, false); drawSmudge(W*0.84, H*0.45 + Math.sin(tAll*2)*14, 18, -1, tAll, true);
-  const ts = Math.max(44, Math.min(110, W*0.15, H*0.17));
-  text(T('title1'), W/2, H*0.2, ts, '#fff3dd', 700);
-  text(T('title2'), W/2, H*0.2 + ts*0.72, ts*0.32, '#ffe1b8', 600);
-  const bw = Math.min(220, W*0.5), bh = Math.min(52, H*0.11), y0 = H*0.2 + ts*1.15, sh = Math.min(42, H*0.085), gap = Math.min(12, H*0.02);
+  /* On a short screen the buttons need the middle, so Lumo hops to one side. */
+  const short = H < 420, lx = short ? W*0.17 : W*0.5;
+  const R = Math.max(22, Math.min(46, H*0.07)), ph = (tAll*1.6)%1, hop = RM ? 0 : Math.abs(Math.sin(tAll*2.4))*H*(short ? 0.08 : 0.12);
+  drawLumo(lx, gy - R - hop, R, tAll*3, 1, hop < 4 ? 0.4 : 0, false, 200);
+  drawSmudge(short ? W*0.84 : W*0.18, gy - 20, 20, short ? -1 : 1, tAll, false); drawSmudge(W*0.84, H*0.45 + Math.sin(tAll*2)*14, 18, -1, tAll, true);
+  const t0 = TOP(), ts = Math.max(40, Math.min(110, W*0.15, H*0.17)), ty = Math.max(H*0.2, t0 + ts*0.5);
+  text(T('title1'), W/2, ty, ts, '#fff3dd', 700);
+  text(T('title2'), W/2, ty + ts*0.72, ts*0.32, '#ffe1b8', 600);
+  const bw = Math.min(220, W*0.5), bh = Math.max(34, Math.min(52, H*0.11)), y0 = ty + ts*1.05, sh = Math.max(30, Math.min(42, H*0.085)), gap = Math.max(6, Math.min(12, H*0.02));
   btn(prog.story ? T('play') : T('start'), W/2 - bw/2, y0, bw, bh, true, () => { if (prog.story) goMap(); else { storyW = 1; storyI = 0; setScr('story'); } });
   let y1 = y0 + bh + gap;
   if (prog.story) { btn(T('story'), W/2 - bw*0.4, y1, bw*0.8, sh, false, () => { storyW = 1; storyI = 0; setScr('story'); }); y1 += sh + gap; }
@@ -838,12 +857,17 @@ function drawStory() {
   } else {
     drawLumo(W*0.5, gy - 44*u, 40*u, Math.sin(tAll)*0.3, 1, 0, false, 0);
   }
-  const bw = Math.min(560, W-32), bx = (W-bw)/2;
-  cx.font = '700 ' + Math.round(Math.max(15, Math.min(19, W*0.032))) + 'px ' + BF;
-  const lines = wrap(T(storyW === 2 ? 'story2' : 'story1')[storyI], bw - 40), lh = Math.max(20, Math.min(26, W*0.045));
-  const bh = lines.length*lh + 84, by = Math.max(12, Math.min(H*0.06, H - bh - 12));
+  const bw = Math.min(560, W-32), bx = (W-bw)/2, t0 = TOP();
+  let fs = Math.max(15, Math.min(19, W*0.032)), lines, lh, bh;
+  for (;;) {
+    cx.font = '700 ' + Math.round(fs) + 'px ' + BF;
+    lines = wrap(T(storyW === 2 ? 'story2' : 'story1')[storyI], bw - 40); lh = Math.round(fs*1.32); bh = lines.length*lh + 84;
+    if (bh <= H - t0 - 16 || fs <= 12) break;
+    fs -= 1;
+  }
+  const by = Math.max(t0 + 8, Math.min(t0 + H*0.06, H - bh - 8));
   cx.fillStyle = 'rgba(26,16,38,.82)'; rr(bx, by, bw, bh, 18); cx.fill();
-  lines.forEach((l,i) => text(l, W/2, by + 26 + i*lh, Math.max(15, Math.min(19, W*0.032)), '#fbeedd', 700, BF));
+  lines.forEach((l,i) => text(l, W/2, by + 26 + i*lh, fs, '#fbeedd', 700, BF));
   const yb = by + bh - 50;
   btn(storyI < storyN()-1 ? T('next') : T(storyW === 2 ? 'go2' : 'go1'), W/2 + 6, yb, Math.min(160, bw/2 - 26), 40, true, nextStory);
   btn(T('skip'), W/2 - 6 - Math.min(140, bw/2 - 26), yb, Math.min(140, bw/2 - 26), 40, false, endStory);
@@ -859,9 +883,23 @@ function drawMillBossIcon(x, y, r) {
   cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, TAU); cx.fill();
   for (const s of [-1,1]) { cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(x+s*r*0.32, y-r*0.15, r*0.2, 0, TAU); cx.fill(); cx.fillStyle = '#1a1024'; cx.beginPath(); cx.arc(x+s*r*0.32+r*0.06, y-r*0.12, r*0.1, 0, TAU); cx.fill(); }
 }
+/* The map, top to bottom: header, world title, sparks, the path of levels,
+   the panel for the chosen level. Worked out from the height there really is,
+   so nothing sits under the panel or off the bottom. */
+function mapLayout() {
+  const t0 = TOP(), short = H < 420;
+  const tsz = Math.max(20, Math.min(38, W*0.055, H*0.085));
+  const ty = t0 + (t0 ? 4 : Math.max(14, H*0.05)) + tsz*0.55;
+  const sy = ty + tsz*0.5 + 12;
+  const r = Math.max(18, Math.min(30, W*0.04, H*0.07));
+  const bh = H < 360 ? 82 : short ? 96 : 112, by = H - bh - (short ? 6 : 16);
+  const top = sy + 10 + r + 30, bot = by - r*1.75;
+  const cy = (top + bot) / 2, amp = Math.max(0, Math.min(short ? H*0.06 : H*0.1, (bot - top)/2));
+  return {t0, tsz, ty, sy, r, bh, by, cy, amp};
+}
 function mapNodes() {
   const n = 6, pad = Math.max(48, W*0.09), out = [];
-  const cy = H < 420 ? H*0.45 : H*0.47, amp = H < 420 ? H*0.06 : H*0.1;
+  const {cy, amp} = mapLayout();
   for (let i=0;i<n;i++) out.push([pad + i*(W-2*pad)/(n-1), cy + Math.sin(i*1.4+0.3)*amp]);
   return out;
 }
@@ -869,19 +907,20 @@ function drawMap() {
   const w = mapSel >= 6 ? 2 : 1, base = (w-1)*6;
   drawBG(w === 2 ? 6 : 0, 200 + Math.sin(tAll*0.2)*60, 0, sc);
   scr0();
-  const ty0 = compact ? 60 : Math.max(34, H*0.1), small = W < 560;
-  const tsz = Math.max(20, Math.min(38, W*0.055));
+  const ML = mapLayout(), small = W < 700, ty0 = ML.ty, tsz = ML.tsz;
   text(T('world') + ' ' + w + ': ' + T('w' + w), W/2, ty0, tsz, '#fff3dd', 700);
-  text(T('sparks', {a: totalStars(w), b: 18}), W/2, ty0 + (H < 420 ? 26 : 32), 15, '#f6e0ea', 700, BF);
+  text(T('sparks', {a: totalStars(w), b: 18}), W/2, ML.sy, H < 420 ? 13 : 15, '#f6e0ea', 700, BF);
   if (prog.unl >= 6) {
-    const tw = small ? 46 : 120, th = 38, ty = (H < 420 ? ty0 + 44 : ty0 + 56);
+    /* The world switch sits in the corner beside the title, clear of the
+       path of levels. */
+    const tw = small ? 50 : 120, th = 38, ty = ML.t0 ? 4 : ty0 - th/2;
     if (w === 2) btn(small ? '‹ 1' : '‹ ' + T('world') + ' 1', 12, ty, tw, th, false, () => { mapSel = Math.min(5, prog.unl); });
     else btn(small ? '2 ›' : T('world') + ' 2 ›', W - 12 - tw, ty, tw, th, false, () => { mapSel = Math.min(11, prog.unl); });
   }
   const N = mapNodes();
   cx.strokeStyle = 'rgba(255,240,215,.55)'; cx.lineWidth = 5; cx.setLineDash([2, 12]); cx.lineCap = 'round';
   cx.beginPath(); N.forEach(([x,y],i) => i ? cx.lineTo(x,y) : cx.moveTo(x,y)); cx.stroke(); cx.setLineDash([]);
-  const r = Math.max(20, Math.min(30, W*0.04));
+  const r = ML.r;
   N.forEach(([x,y],i) => {
     const gi = base + i, open = gi <= prog.unl, sel = gi === mapSel, isB = i === 5;
     if (sel) glow(x, y, r*2.6, 'rgba(255,214,110,.55)');
@@ -893,13 +932,13 @@ function drawMap() {
     if (open) hits.push({x:x-r*1.3, y:y-r*1.3, w:r*2.6, h:r*3.2, fn:() => { if (mapSel === gi) startLevel(gi); else { mapSel = gi; play('click'); } }});
   });
   const [sx, sy] = N[mapSel - base];
-  drawLumo(sx, sy - r - 22 - Math.abs(Math.sin(tAll*3))*8, 14, 0, 1, 0, false, 0);
-  const bw = Math.min(380, W-32), bh = H < 420 ? 96 : 112, bx = (W-bw)/2, by = H - bh - (H < 420 ? 8 : 16);
+  drawLumo(sx, sy - r - 18 - Math.abs(Math.sin(tAll*3))*6, H < 420 ? 11 : 14, 0, 1, 0, false, 0);
+  const bw = Math.min(380, W-32), bh = ML.bh, bx = (W-bw)/2, by = ML.by, pb = H < 360 ? 38 : 42;
   cx.fillStyle = 'rgba(26,16,38,.82)'; rr(bx, by, bw, bh, 18); cx.fill();
   const lbl = ((mapSel % 6) === 5 ? T('boss') + ': ' : w + '-' + (mapSel%6+1) + '. ') + T('lv')[mapSel];
-  text(lbl, W/2, by + 26, Math.min(20, (bw-20)/Math.max(10, lbl.length)*1.7), '#fff3dd', 700);
-  btn(T('play'), W/2 + 6, by + bh - 54, bw/2 - 22, 42, true, () => startLevel(mapSel));
-  btn(T('menu'), W/2 - bw/2 + 16, by + bh - 54, bw/2 - 22, 42, false, () => setScr('title'));
+  text(lbl, W/2, by + (H < 360 ? 20 : 26), Math.min(20, (bw-20)/Math.max(10, lbl.length)*1.7), '#fff3dd', 700);
+  btn(T('play'), W/2 + 6, by + bh - pb - 10, bw/2 - 22, pb, true, () => startLevel(mapSel));
+  btn(T('menu'), W/2 - bw/2 + 16, by + bh - pb - 10, bw/2 - 22, pb, false, () => setScr('title'));
 }
 let endW = 1;
 function drawEnding() {
@@ -914,10 +953,15 @@ function drawEnding() {
   drawLumo(W*0.5, gy - 30 - Math.abs(Math.sin(tAll*3))*20, 26, tAll*2, 1, 0, false, 0);
   for (let i=0;i<4;i++) drawLumo(W*(0.15+i*0.23) + (i>1?60:-60), gy - 14, 12, tAll*3+i, i>1?-1:1, 0, !w2 && k < 0.4, 0);
   const bw = Math.min(520, W-32), bx = (W-bw)/2;
-  const fs = H < 420 ? 15 : 17, lh = fs + 6;
-  cx.font = '700 ' + fs + 'px ' + BF;
-  const lines = wrap(T(w2 ? 'end2' : 'end1'), bw-40);
-  const bh = 64 + lines.length*lh + 64, by = Math.max(8, Math.min(14, H - bh - 8));
+  const t0 = TOP();
+  let fs = H < 420 ? 15 : 17, lh, lines, bh;
+  for (;;) {
+    lh = fs + 5; cx.font = '700 ' + fs + 'px ' + BF;
+    lines = wrap(T(w2 ? 'end2' : 'end1'), bw-40); bh = 64 + lines.length*lh + 64;
+    if (bh <= H - t0 - 12 || fs <= 12) break;
+    fs -= 1;
+  }
+  const by = Math.max(t0 + 6, Math.min(t0 + 14, H - bh - 6));
   cx.fillStyle = 'rgba(26,16,38,.8)'; rr(bx, by, bw, bh, 18); cx.fill();
   text(T(w2 ? 'end2T' : 'end1T'), W/2, by + 30, H < 420 ? 24 : 28, '#fff3dd', 700);
   lines.forEach((l,i) => text(l, W/2, by + 62 + i*lh, fs, '#f2e2ec', 700, BF));
@@ -955,7 +999,12 @@ function finishLevel() {
 function camUpdate(dt, snap) {
   const vw = W/sc, vh = H/sc, b = S.b;
   const band = touchOn && scr === 'play' ? (touchEl.getBoundingClientRect().height || 0)/sc : 0;
-  let tx = b.x - vw*0.4 + Math.max(-90, Math.min(90, b.vx*0.22)), ty = b.y - (vh - band)*0.56;
+  /* Lumo rides low on the screen, so the ground sits just above the thumb
+     buttons and most of the view is the sky and platforms ahead. When he
+     falls fast the view drops with him, so the landing is seen in time. */
+  const fr = band > 0 ? Math.min(0.64, Math.max(0.5, 1 - (band/vh)*0.7 - 0.06)) : 0.62;
+  const fall = Math.max(0, Math.min(110, (b.vy - 200)*0.18));
+  let tx = b.x - vw*0.4 + Math.max(-90, Math.min(90, b.vx*0.22)), ty = b.y - vh*fr + fall;
   if (L.w <= vw) tx = (L.w - vw)/2; else tx = Math.max(-20, Math.min(L.w - vw + 20, tx));
   ty = Math.min(ty, 650 - vh + band);
   if (L.arena) ty = Math.min(540 - vh + band, Math.max(ty, 520 - vh + band*0.5));
@@ -1038,6 +1087,9 @@ for (const [id, k] of [['tl','l'],['tr','r'],['tj','j']]) {
 bMap.addEventListener('click', () => { audioInit(); if (scr === 'play') paused = !paused; else if (scr !== 'map') goMap(); else setScr('title'); });
 bSnd.addEventListener('click', () => { audioInit(); setMute(!prog.mute); });
 bHome.addEventListener('click', () => { window.location.href = '../../index.html'; });
+/* The house only makes sense inside the games site; the same file shown on
+   its own has no hub to go back to. */
+if (typeof location !== 'undefined' && !/\/games\/lumo\/(index\.html)?$/.test(location.pathname)) bHome.classList.add('gone');
 
 /* ---------- loop ---------- */
 let last = performance.now(), acc = 0;
@@ -1060,22 +1112,36 @@ function frame(now) {
     }
     drawWorld(); drawHUD();
     if (scr === 'play' && paused) {
-      const ch = Math.min(300, H - 16), c = card(T('paused'), T('lv')[lvl], ch), bw = Math.min(230, c.w - 40);
-      const g = (ch - 104 - 16) / 4;
-      btn(T('resume'), W/2 - bw/2, c.y + 98, bw, Math.min(44, g - 6), true, () => paused = false);
-      btn(T('restart'), W/2 - bw/2, c.y + 98 + g, bw, Math.min(38, g - 6), false, () => startLevel(lvl));
-      btn(T('worldMap'), W/2 - bw/2, c.y + 98 + g*2, bw, Math.min(38, g - 6), false, goMap);
-      btn(T('lang') + ': ' + T('langName'), W/2 - bw/2, c.y + 98 + g*3, bw, Math.min(38, g - 6), false, nextLang);
+      const room = H - TOP() - 12;
+      if (room >= 290) {
+        const ch = 300, c = card(T('paused'), T('lv')[lvl], ch), bw = Math.min(230, c.w - 40), g = (ch - 104 - 16) / 4;
+        btn(T('resume'), W/2 - bw/2, c.y + 98, bw, Math.min(44, g - 6), true, () => paused = false);
+        btn(T('restart'), W/2 - bw/2, c.y + 98 + g, bw, Math.min(38, g - 6), false, () => startLevel(lvl));
+        btn(T('worldMap'), W/2 - bw/2, c.y + 98 + g*2, bw, Math.min(38, g - 6), false, goMap);
+        btn(T('lang') + ': ' + T('langName'), W/2 - bw/2, c.y + 98 + g*3, bw, Math.min(38, g - 6), false, nextLang);
+      } else {
+        /* Short screen: the four buttons go two by two, so each stays big
+           enough for a thumb. */
+        const bh = Math.max(32, Math.min(42, (room - 90) / 2 - 8)), ch = Math.min(room, 82 + bh*2 + 26);
+        const c = card(T('paused'), T('lv')[lvl], ch), bw = Math.min(190, c.w/2 - 22), y1 = c.y + c.h - bh*2 - 18;
+        btn(T('resume'), W/2 - 6 - bw, y1, bw, bh, true, () => paused = false);
+        btn(T('restart'), W/2 + 6, y1, bw, bh, false, () => startLevel(lvl));
+        btn(T('worldMap'), W/2 - 6 - bw, y1 + bh + 8, bw, bh, false, goMap);
+        btn(T('lang') + ': ' + T('langName'), W/2 + 6, y1 + bh + 8, bw, bh, false, nextLang);
+      }
     } else if (scr === 'clear') {
       const got = S.st.filter(Boolean).length, c = card(T('clear'), T('lv')[lvl], 250);
-      for (let i=0;i<3;i++){ cx.save(); cx.translate(W/2 + (i-1)*52, c.y + 130); const pop = Math.min(1, Math.max(0, scrT*3 - i*0.6)); cx.scale(pop*0.9+0.1, pop*0.9+0.1); starPath(22); cx.fillStyle = i < got ? '#ffd84a' : 'rgba(255,255,255,.18)'; cx.fill(); cx.restore(); }
+      const sy = c.tight ? c.y + 60 + (c.h - 60 - 56)/2 : c.y + 130;
+      for (let i=0;i<3;i++){ cx.save(); cx.translate(W/2 + (i-1)*52, sy); const pop = Math.min(1, Math.max(0, scrT*3 - i*0.6)); cx.scale(pop*0.9+0.1, pop*0.9+0.1); starPath(22); cx.fillStyle = i < got ? '#ffd84a' : 'rgba(255,255,255,.18)'; cx.fill(); cx.restore(); }
       const bw = Math.min(160, c.w/2 - 26);
-      btn(T('nextLv'), W/2 + 6, c.y + c.h - 64, bw, 44, true, () => startLevel(lvl+1));
-      btn(T('map'), W/2 - 6 - bw, c.y + c.h - 64, bw, 44, false, goMap);
+      const cb = c.tight ? 40 : 44;
+      btn(T('nextLv'), W/2 + 6, c.y + c.h - cb - (c.tight ? 12 : 20), bw, cb, true, () => startLevel(lvl+1));
+      btn(T('map'), W/2 - 6 - bw, c.y + c.h - cb - (c.tight ? 12 : 20), bw, cb, false, goMap);
     } else if (scr === 'over') {
       const c = card(T('overT'), T('overS'), 220), bw = Math.min(160, c.w/2 - 26);
-      btn(T('retry'), W/2 + 6, c.y + c.h - 70, bw, 44, true, () => startLevel(lvl));
-      btn(T('map'), W/2 - 6 - bw, c.y + c.h - 70, bw, 44, false, goMap);
+      const ob = c.tight ? 40 : 44, oy = c.y + c.h - ob - (c.tight ? 14 : 26);
+      btn(T('retry'), W/2 + 6, oy, bw, ob, true, () => startLevel(lvl));
+      btn(T('map'), W/2 - 6 - bw, oy, bw, ob, false, goMap);
     }
   } else if (scr === 'title') drawTitle();
   else if (scr === 'story') drawStory();
