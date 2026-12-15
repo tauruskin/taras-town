@@ -10,6 +10,8 @@ A small hub of browser games made for a 6-year-old. Pick a tile, play a game
 Plain HTML, CSS and JavaScript. No framework, no build step, no dependencies
 — the same rule every game inside follows. `index.html`, `css/hub.css` and
 `js/hub.js` are the hub itself: a picker screen with one tile per game.
+The picker is an evening sky over a little lit-up town, drawn entirely in CSS
+and one inline SVG, with each game as a glossy tile in its own colour.
 `manifest.json` and `sw.js` make the whole thing installable and playable
 offline; they live here at the root because a service worker can only ever
 control pages inside the folder it's served from.
@@ -25,6 +27,7 @@ other one.
 | [`games/taras-town/`](games/taras-town/) | An open-world town to wander, drive and swim around. See its own README for everything about it. |
 | [`games/pushkar-ball/`](games/pushkar-ball/) | A rolling-ball platformer: momentum, slopes, moving platforms, pushable crates. See its own README. |
 | [`games/lumo/`](games/lumo/) | Lumo and the Ink Night: a rolling-ball platformer in two worlds with a boss each, in Ukrainian, English and Polish. See its own README. |
+| [`games/family-fun/`](games/family-fun/) | Family Fun: a party game for the family around one phone (explain, act out or draw a word, plus three memory games), in Ukrainian, English and Polish. See its own README. |
 
 ## Running it on your own computer
 

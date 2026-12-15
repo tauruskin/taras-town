@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#7ED957">
+  <meta name="theme-color" content="#241A5E">
 
   <!-- Same little sun as the games inside, inline so there is no extra file
        to load. -->
@@ -26,41 +26,61 @@
 <body>
 
   <!--
-    The picker screen: one tile per game.
+    The picker screen: one tile per game, under an evening sky over a little
+    town (Dec 2026 redesign, asked for as "modern and really cool").
 
     Each tile is a picture FIRST and a name second, and that order is the whole
     design. Taras may not read fluently, so the picture and the colour are what
-    he navigates by — they are what he recognises from across the room, and
-    they are sized and placed so that nothing changes for him. The name
-    underneath is for everybody else: an adult handing him the phone, and
-    Taras himself in a year or two.
+    he navigates by. The redesign kept every tile's shape and colour exactly as
+    they were, so nothing he had learned moved; only the frame around them
+    changed. The name underneath is for everybody else: an adult handing him
+    the phone, and Taras himself in a year or two.
 
     That makes the tile names a deliberate, narrow exception to "almost no
     text", which is written down in CLAUDE.md so it is not mistaken for the
     rule slipping. The test of it is simple: cover the words and the screen
     must still be usable. It is.
 
-    Each name stays INSIDE its own <a>, so the whole tile — picture and word
-    together — is one tap target. Nothing here should ever be a word you have
+    Each name stays INSIDE its own <a>, so the whole tile, picture and word
+    together, is one tap target. Nothing here should ever be a word you have
     to hit precisely.
+
+    Everything in the sky and the town is drawn here as shapes: no image
+    files, as everywhere else in this repo.
   -->
   <div id="hub-screen">
-    <div class="sun"></div>
+
+    <!-- The scenery. Purely decoration, so hidden from screen readers. -->
+    <div class="sky" aria-hidden="true">
+      <div class="stars"></div>
+      <div class="stars far"></div>
+      <div class="moon"></div>
+      <div class="shooting-star"></div>
+      <svg class="town" viewBox="0 0 1600 160" preserveAspectRatio="xMidYMax slice">
+        <path class="far" d="M0 160V30h60V160ZM65 160V86h43V160ZM108 160V53h63V160ZM175 160V88h53V160ZM231 160V75h44V160ZM278 160V38h43V160ZM322 160V50h80V160ZM402 160V53h76V160ZM479 160V55h42V160ZM523 160V81h66V160ZM593 160V55h59V160ZM653 160V53h46V160ZM700 160V84h63V160ZM763 160V87h76V160ZM842 160V56h83V160ZM927 160V53h69V160ZM998 160V75h59V160ZM1062 160V75h89V160ZM1153 160V59h73V160ZM1231 160V72h68V160ZM1299 160V58h47V160ZM1352 160V81h61V160ZM1416 160V48h42V160ZM1462 160V40h76V160ZM1540 160V46h61V160Z"/>
+        <path class="near" d="M0 160V126L44 83L87 126V160ZM121 160V110h6V160ZM90 110a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM187 160V120h6V160ZM165 120a25 25 0 1 0 50 0a25 25 0 1 0 -50 0ZM219 160V126L260 86L300 126V160ZM301 160V95h78V160ZM422 160V108h6V160ZM381 108a44 44 0 1 0 88 0a44 44 0 1 0 -88 0ZM480 160V79h89V160ZM569 160V114h59V160ZM628 160V101h83V160ZM716 160V108h64V160ZM782 160V126L818 90L855 126V160ZM858 160V98h91V160ZM950 160V82h89V160ZM1043 160V115L1072 86L1101 115V160ZM1105 160V113h96V160ZM1204 160V81h70V160ZM1274 160V75h59V160ZM1360 160V120h6V160ZM1338 120a25 25 0 1 0 50 0a25 25 0 1 0 -50 0ZM1395 160V126L1436 85L1477 126V160ZM1478 160V105L1512 72L1545 105V160ZM1550 160V126L1585 91L1620 126V160Z"/>
+        <g class="windows"><rect x="8" y="136" width="7" height="9" rx="1.5"/><rect x="40" y="136" width="7" height="9" rx="1.5"/><rect x="56" y="136" width="7" height="9" rx="1.5"/><rect x="227" y="136" width="7" height="9" rx="1.5"/><rect x="357" y="105" width="7" height="9" rx="1.5"/><rect x="309" y="123" width="7" height="9" rx="1.5"/><rect x="357" y="123" width="7" height="9" rx="1.5"/><rect x="488" y="89" width="7" height="9" rx="1.5"/><rect x="504" y="107" width="7" height="9" rx="1.5"/><rect x="504" y="125" width="7" height="9" rx="1.5"/><rect x="520" y="125" width="7" height="9" rx="1.5"/><rect x="552" y="125" width="7" height="9" rx="1.5"/><rect x="488" y="143" width="7" height="9" rx="1.5"/><rect x="504" y="143" width="7" height="9" rx="1.5"/><rect x="593" y="142" width="7" height="9" rx="1.5"/><rect x="609" y="142" width="7" height="9" rx="1.5"/><rect x="668" y="111" width="7" height="9" rx="1.5"/><rect x="684" y="111" width="7" height="9" rx="1.5"/><rect x="668" y="129" width="7" height="9" rx="1.5"/><rect x="740" y="118" width="7" height="9" rx="1.5"/><rect x="756" y="118" width="7" height="9" rx="1.5"/><rect x="790" y="136" width="7" height="9" rx="1.5"/><rect x="806" y="136" width="7" height="9" rx="1.5"/><rect x="866" y="108" width="7" height="9" rx="1.5"/><rect x="866" y="126" width="7" height="9" rx="1.5"/><rect x="882" y="126" width="7" height="9" rx="1.5"/><rect x="914" y="144" width="7" height="9" rx="1.5"/><rect x="974" y="92" width="7" height="9" rx="1.5"/><rect x="958" y="128" width="7" height="9" rx="1.5"/><rect x="974" y="128" width="7" height="9" rx="1.5"/><rect x="1006" y="128" width="7" height="9" rx="1.5"/><rect x="1022" y="128" width="7" height="9" rx="1.5"/><rect x="958" y="146" width="7" height="9" rx="1.5"/><rect x="1113" y="123" width="7" height="9" rx="1.5"/><rect x="1161" y="123" width="7" height="9" rx="1.5"/><rect x="1177" y="123" width="7" height="9" rx="1.5"/><rect x="1228" y="91" width="7" height="9" rx="1.5"/><rect x="1228" y="109" width="7" height="9" rx="1.5"/><rect x="1244" y="127" width="7" height="9" rx="1.5"/><rect x="1228" y="145" width="7" height="9" rx="1.5"/><rect x="1260" y="145" width="7" height="9" rx="1.5"/><rect x="1282" y="85" width="7" height="9" rx="1.5"/><rect x="1298" y="85" width="7" height="9" rx="1.5"/><rect x="1282" y="103" width="7" height="9" rx="1.5"/><rect x="1298" y="103" width="7" height="9" rx="1.5"/><rect x="1314" y="103" width="7" height="9" rx="1.5"/><rect x="1298" y="139" width="7" height="9" rx="1.5"/><rect x="1419" y="136" width="7" height="9" rx="1.5"/><rect x="1435" y="136" width="7" height="9" rx="1.5"/><rect x="1574" y="136" width="7" height="9" rx="1.5"/><rect x="1606" y="136" width="7" height="9" rx="1.5"/></g>
+        <g class="windows twinkle"><rect x="341" y="123" width="7" height="9" rx="1.5"/><rect x="341" y="141" width="7" height="9" rx="1.5"/><rect x="520" y="107" width="7" height="9" rx="1.5"/><rect x="536" y="107" width="7" height="9" rx="1.5"/><rect x="552" y="107" width="7" height="9" rx="1.5"/><rect x="488" y="125" width="7" height="9" rx="1.5"/><rect x="724" y="118" width="7" height="9" rx="1.5"/><rect x="898" y="144" width="7" height="9" rx="1.5"/><rect x="990" y="92" width="7" height="9" rx="1.5"/><rect x="1083" y="143" width="7" height="9" rx="1.5"/><rect x="1282" y="139" width="7" height="9" rx="1.5"/><rect x="1486" y="133" width="7" height="9" rx="1.5"/><rect x="1590" y="136" width="7" height="9" rx="1.5"/></g>
+      </svg>
+    </div>
+
     <h1>Pushkar Games</h1>
 
     <div class="tiles">
-      <a class="tile" href="games/taras-town/index.html" aria-label="Місто пригод">
+      <!-- Taras Town. Called «Місто пригод» on screen from Oct to Dec 2026,
+           renamed back to Taras Town at the user's request. -->
+      <a class="tile town" href="games/taras-town/index.html" aria-label="Play Taras Town">
         <span class="art">
           <svg viewBox="0 0 48 48" aria-hidden="true">
             <path d="M6 24 L24 8 L42 24 L36 24 L36 40 L12 40 L12 24 Z"/>
           </svg>
         </span>
-        <span class="name">Місто пригод</span>
+        <span class="name">Taras Town</span>
       </a>
 
       <!-- A ball, with two fading ghosts of itself behind it: a ball in
            motion. The first attempt drew the ball with a bounce arc beneath it
-           and read, unmistakably, as a face — a dot with a mouth. Nothing but
+           and read, unmistakably, as a face, a dot with a mouth. Nothing but
            looking at it would have caught that. -->
       <a class="tile ball" href="games/pushkar-ball/index.html" aria-label="Play Pushkar Ball">
         <span class="art">
@@ -89,15 +109,17 @@
         </span>
         <span class="name">Люмо</span>
       </a>
+
       <!-- Family Fun: a speech bubble with three dots, for a game of explaining
-           and guessing, on its own orange. -->
+           and guessing, on its own orange. The dots take the tile's own colour
+           from CSS (`--dot`), so they always match the square behind them. -->
       <a class="tile fun" href="games/family-fun/index.html" aria-label="Play Family Fun">
         <span class="art">
           <svg viewBox="0 0 48 48" aria-hidden="true">
             <path d="M10 8h28a6 6 0 0 1 6 6v15a6 6 0 0 1-6 6H24l-10 8v-8h-4a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z"/>
-            <circle cx="15" cy="21.5" r="3.2" fill="#F29A2E"/>
-            <circle cx="24" cy="21.5" r="3.2" fill="#F29A2E"/>
-            <circle cx="33" cy="21.5" r="3.2" fill="#F29A2E"/>
+            <circle class="dot" cx="15" cy="21.5" r="3.2"/>
+            <circle class="dot" cx="24" cy="21.5" r="3.2"/>
+            <circle class="dot" cx="33" cy="21.5" r="3.2"/>
           </svg>
         </span>
         <span class="name">Family Fun</span>
@@ -106,7 +128,7 @@
   </div>
 
   <!-- Shown automatically by CSS whenever the phone is held upright, same as
-       every game inside — the hub is landscape-only too. -->
+       every game inside: the hub is landscape-only too. -->
   <div id="rotate-screen">
     <div class="phone"></div>
     <p>&#8635;</p>

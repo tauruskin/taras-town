@@ -10,6 +10,16 @@ The hub itself (`index.html`, `css/hub.css`, `js/hub.js`, `manifest.json`,
 `sw.js`, `icons/`) is deliberately tiny: it shows tiles and registers the one
 service worker for the whole site.
 
+The hub's picker screen was redesigned on Dec 15 2026, at the user's request
+("modern and really cool"): an evening sky with stars, a moon and a lit-up
+town silhouette, all drawn in CSS and one inline SVG, with the tiles as
+glossy, glowing squares. Every tile kept its picture and its colour, because
+those are what Taras finds his game by; only the frame around them changed.
+One CSS variable, `--tile` in `css/hub.css`, sizes every tile. Four tiles fit
+across 568x320 and 740x280; a fifth needs that checked again. The same day
+the town game's on-screen name went back from «Місто пригод» to **Taras
+Town**, on the hub tile and on the game's own opening screen.
+
 There are **four games**, each living entirely in its own folder, sharing
 nothing but the hub:
 

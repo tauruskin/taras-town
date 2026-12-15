@@ -354,8 +354,9 @@ in four directions, there is always a way back to dry land.
 
 ## Animals
 
-On screen the game is called «Місто пригод» now; the folder, and every path in
-this file, stay `games/taras-town`.
+On screen the game was called «Місто пригод» from Oct to Dec 2026, and is
+called Taras Town again since Dec 15 2026, at the user's request. The folder,
+and every path in this file, stayed `games/taras-town` throughout.
 
 There are 24 animals (`CONFIG.ANIMALS.COUNT`) of five kinds: **dogs** in the
 parks and on the pavement, **cats** and **hens** in back gardens, **ducks** by

@@ -3,6 +3,15 @@
 
    Deliberately not sharing a stylesheet with any game inside it: the hub is
    meant to stay decoupled from whatever a game turns out to look like.
+
+   The look (Dec 2026, asked for as "modern and really cool"): an evening sky
+   over a little lit-up town, and the game tiles as glossy, glowing buttons
+   floating above it. The one bold thing is the tiles. The sky is quiet on
+   purpose, so the tiles stay the first thing a child sees.
+
+   Each tile keeps the exact picture and colour it always had. Taras finds his
+   game by those, so the redesign changed the frame and never the tiles'
+   identity.
    ========================================================================== */
 
 * {
@@ -11,12 +20,36 @@
   box-sizing: border-box;
 }
 
+:root {
+  /* The sky, top to horizon. */
+  --sky-top:   #1E1650;
+  --sky-mid:   #3A2A8C;
+  --sky-low:   #93408F;
+  --horizon:   #FF8F5E;
+
+  /* The town in front of it. */
+  --town-far:  #4A3896;
+  --town-near: #17113F;
+  --window:    #FFD36B;
+
+  --ink:       #FFF7E8;
+
+  /* One size drives every tile. Height-led, because landscape phones run out
+     of height long before width: at 740x280 this is 100px, at 568x320 it is
+     108px (width-limited), and on a desktop it stops at 210px. */
+  --tile: clamp(78px, min(36vh, 19vw), 210px);
+  --gap:  clamp(12px, 3.2vw, 46px);
+
+  --round: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito",
+           "Varela Round", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
 html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #4A9F3E;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--sky-top);
+  font-family: var(--round);
 
   -webkit-user-select: none;
   user-select: none;
@@ -34,138 +67,366 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(160deg, #7FD4FF 0%, #B8ECFF 55%, #9BE87A 100%);
+  /* Keep everything clear of a notch held on either side. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+           env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:
+    radial-gradient(120% 60% at 50% 100%, rgba(255, 143, 94, 0.55) 0%, rgba(255, 143, 94, 0) 60%),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 48%, var(--sky-low) 78%, var(--horizon) 100%);
 }
 
-#hub-screen .sun {
-  width: 74px;
-  height: 74px;
-  margin: 0 auto 10px;
+/* --------------------------------------------------------------------------
+   The sky: stars, the moon, now and then a shooting star, and the town.
+   All drawn with gradients and one inline SVG. No image files.
+   -------------------------------------------------------------------------- */
+.sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Two layers of stars on repeating tiles of different sizes, so the pattern
+   never visibly repeats. They fade out towards the glowing horizon. */
+.stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.6px 1.6px at 18px 24px,   #fff 50%, transparent 60%),
+    radial-gradient(1.2px 1.2px at 92px 70px,   #fff 50%, transparent 60%),
+    radial-gradient(2px   2px   at 150px 18px,  #fff 50%, transparent 60%),
+    radial-gradient(1.2px 1.2px at 200px 110px, #fff 50%, transparent 60%),
+    radial-gradient(1.6px 1.6px at 60px 140px,  #fff 50%, transparent 60%);
+  background-size: 230px 170px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 35%, transparent 72%);
+          mask-image: linear-gradient(180deg, #000 0%, #000 35%, transparent 72%);
+  opacity: 0.9;
+}
+
+.stars.far {
+  background-size: 310px 210px;
+  background-position: 120px 60px;
+  opacity: 0.55;
+  animation: twinkle 4.5s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  from { opacity: 0.2; }
+  to   { opacity: 0.7; }
+}
+
+.moon {
+  position: absolute;
+  top: max(5vh, 14px);
+  right: max(6vw, calc(env(safe-area-inset-right) + 14px));
+  width: clamp(30px, 11vh, 86px);
+  height: clamp(30px, 11vh, 86px);
   border-radius: 50%;
-  background: #FFD93D;
-  box-shadow: 0 0 0 12px rgba(255, 217, 61, 0.35);
-  animation: bob 2.4s ease-in-out infinite;
+  background:
+    radial-gradient(circle at 32% 38%, rgba(214, 196, 140, 0.55) 0 9%, transparent 10%),
+    radial-gradient(circle at 62% 64%, rgba(214, 196, 140, 0.45) 0 7%, transparent 8%),
+    radial-gradient(circle at 40% 35%, #FFFBEA 0%, #FFE9A8 70%);
+  box-shadow: 0 0 0 8px rgba(255, 233, 168, 0.12),
+              0 0 40px 10px rgba(255, 233, 168, 0.35);
 }
 
+/* A thin streak that crosses the top of the sky once every twelve seconds,
+   visible for under a second. Apart from the tiles' gentle float and the
+   twinkling, the only motion nobody triggers. */
+.shooting-star {
+  position: absolute;
+  top: 9vh;
+  left: 0;
+  width: clamp(60px, 14vw, 160px);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95));
+  opacity: 0;
+  transform: translate(10vw, 0) rotate(14deg);
+  animation: shoot 12s linear 3s infinite;
+}
+
+@keyframes shoot {
+  0%   { opacity: 0; transform: translate(10vw, 0) rotate(14deg); }
+  1%   { opacity: 1; }
+  7%   { opacity: 0; transform: translate(48vw, 13vh) rotate(14deg); }
+  100% { opacity: 0; transform: translate(48vw, 13vh) rotate(14deg); }
+}
+
+/* The town along the bottom, a nod to the first game in the hub. The SVG
+   slices rather than stretches, so on a narrow screen the edges are cropped
+   and the houses keep their shape. */
+.town {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: clamp(66px, 30vh, 270px);
+}
+
+.town .far  { fill: var(--town-far); opacity: 0.75; }
+.town .near { fill: var(--town-near); }
+.town .windows { fill: var(--window); opacity: 0.9; }
+.town .windows.twinkle { animation: lights 3.2s ease-in-out infinite alternate; }
+
+@keyframes lights {
+  from { opacity: 0.95; }
+  to   { opacity: 0.25; }
+}
+
+/* --------------------------------------------------------------------------
+   The title. Big, round and warm white, with a hard indigo shadow under it
+   like the tiles' own base, so the title and the tiles read as one set.
+   -------------------------------------------------------------------------- */
 #hub-screen h1 {
-  font-size: clamp(26px, 6vh, 50px);
-  color: #fff;
-  letter-spacing: 1px;
-  margin-bottom: 22px;
-  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.16);
+  position: relative;
+  font-family: var(--round);
+  font-weight: 900;
+  font-size: clamp(26px, 10.5vh, 74px);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin-bottom: clamp(12px, 5vh, 44px);
+  /* Three stacked hard shadows in deepening violet give the letters a solid,
+     toy-like depth, the same depth the tiles' bases give them. */
+  text-shadow: 0 0.035em 0 #8E6BEA,
+               0 0.07em  0 #5A3FBF,
+               0 0.105em 0 #2A1E70,
+               0 0.14em 0.4em rgba(16, 8, 50, 0.55),
+               0 0 0.9em rgba(255, 170, 120, 0.35);
+  animation: drop 0.6s cubic-bezier(.2, .9, .3, 1.2) both;
 }
 
-@keyframes bob {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-9px); }
+@keyframes drop {
+  from { opacity: 0; transform: translateY(-24px); }
+  to   { opacity: 1; transform: none; }
 }
 
 /* --------------------------------------------------------------------------
    Game tiles
 
-   A row so a second tile is a pure addition later, not a layout rework.
+   A row, so another tile is a pure addition later, not a layout rework. Four
+   fit across a 568px phone at full size; a fifth would need --tile or --gap
+   looked at again for the smallest phone.
    -------------------------------------------------------------------------- */
 #hub-screen .tiles {
+  position: relative;
   display: flex;
-  gap: clamp(18px, 5vw, 44px);
-  align-items: center;
+  gap: var(--gap);
+  align-items: flex-start;
   justify-content: center;
 }
 
-/* The whole tile — picture and name together — is one tap target. The name is
+/* The whole tile, picture and name together, is one tap target. The name is
    never a thing you have to hit precisely. */
 #hub-screen .tile {
+  --c1: #6FD866;   /* lighter top of the square   */
+  --c2: #39A93A;   /* deeper bottom of the square */
+  --base: #23742A; /* the solid edge it sits on   */
+  --glow: rgba(111, 216, 102, 0.55);
+
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* The square carries an 8px drop-shadow bar (`0 8px 0`), and a box-shadow
-     takes no layout space — so the first version's gap was eaten whole by it
-     and the names sat directly on the shadow, reading as part of the tile
-     rather than a label under it. The 8px is paid back explicitly here. */
-  gap: calc(8px + clamp(8px, 1.8vh, 16px));
+  /* The square carries an 8px base (`0 8px 0`), and a box-shadow takes no
+     layout space, so the gap pays those 8px back explicitly. Otherwise the
+     name sits on the base and reads as part of the tile. */
+  gap: calc(8px + clamp(7px, 2vh, 16px));
   cursor: pointer;
   text-decoration: none;
   border: none;
   background: none;
+  outline: none;
+  animation: pop 0.55s cubic-bezier(.2, .9, .3, 1.25) both;
 }
 
-/* The coloured square. This used to be the `.tile` itself; the name moving in
-   underneath is why the square is its own element now. */
+#hub-screen .tile:nth-child(1) { animation-delay: 0.10s; }
+#hub-screen .tile:nth-child(2) { animation-delay: 0.18s; }
+#hub-screen .tile:nth-child(3) { animation-delay: 0.26s; }
+#hub-screen .tile:nth-child(4) { animation-delay: 0.34s; }
+#hub-screen .tile:nth-child(5) { animation-delay: 0.42s; }
+
+@keyframes pop {
+  from { opacity: 0; transform: translateY(40px) scale(0.7); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* The glossy square. A light-to-deep gradient of the game's colour, a glassy
+   highlight across the top, a solid base underneath to press down into, and a
+   glow of its own colour spilling onto the sky. */
 #hub-screen .tile .art {
-  width: clamp(88px, 24vh, 140px);
-  height: clamp(88px, 24vh, 140px);
-  border-radius: 28px;
+  position: relative;
+  width: var(--tile);
+  height: var(--tile);
+  border-radius: 27%;
   display: grid;
   place-items: center;
-  background: #5AC85A;
-  box-shadow: 0 8px 0 #3C8547;
+  overflow: hidden;
+  background:
+    radial-gradient(80% 70% at 50% 42%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(165deg, var(--c1) 0%, var(--c2) 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -6px 14px rgba(0, 0, 0, 0.18),
+    0 8px 0 var(--base),
+    0 14px 34px var(--glow);
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
+/* The glassy band across the top half. */
+#hub-screen .tile .art::before {
+  content: "";
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 4%;
+  height: 44%;
+  border-radius: 40% 40% 50% 50% / 60% 60% 40% 40%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+/* One shine that sweeps across each tile as it lands, then never again. */
+#hub-screen .tile .art::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  width: 34%;
+  left: -60%;
+  transform: skewX(-18deg);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  animation: shine 0.9s ease-out both;
+  pointer-events: none;
+}
+
+#hub-screen .tile:nth-child(1) .art::after { animation-delay: 0.55s; }
+#hub-screen .tile:nth-child(2) .art::after { animation-delay: 0.65s; }
+#hub-screen .tile:nth-child(3) .art::after { animation-delay: 0.75s; }
+#hub-screen .tile:nth-child(4) .art::after { animation-delay: 0.85s; }
+#hub-screen .tile:nth-child(5) .art::after { animation-delay: 0.95s; }
+
+@keyframes shine {
+  from { left: -60%; }
+  to   { left: 130%; }
+}
+
+/* The picture floats gently inside its square, each tile out of step with
+   its neighbours so the row feels alive without anything jumping. */
 #hub-screen .tile svg {
-  width: 56%;
-  height: 56%;
+  position: relative;
+  width: 58%;
+  height: 58%;
   fill: #fff;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.16));
+  animation: float 3.6s ease-in-out infinite;
+}
+
+#hub-screen .tile:nth-child(2) svg { animation-delay: -0.9s; }
+#hub-screen .tile:nth-child(3) svg { animation-delay: -1.8s; }
+#hub-screen .tile:nth-child(4) svg { animation-delay: -2.7s; }
+
+@keyframes float {
+  0%, 100% { transform: translateY(2%); }
+  50%      { transform: translateY(-5%); }
 }
 
 /* The name, and everything about it says "second".
 
-   Smaller than the app's own title, lighter than the picture, and placed
-   below rather than on the square, so the thing Taras recognises is still the
-   first thing the tile is. He may not read it; an adult handing him the phone
-   does, and he will in a year or two. Cover the words with a thumb and the
-   screen must still work — that is the test of whether this stayed a label
-   rather than becoming the interface. */
+   Smaller than the title, lighter than the picture, and placed below rather
+   than on the square, so the thing Taras recognises is still the first thing
+   the tile is. He may not read it; an adult handing him the phone does, and
+   he will in a year or two. Cover the words with a thumb and the screen must
+   still work: that is the test of whether this stayed a label rather than
+   becoming the interface. Over the dark town, white reads easily; the soft
+   halo keeps it readable where it crosses a lit window. */
 #hub-screen .tile .name {
-  font-size: clamp(15px, 2.8vh, 22px);
-  font-weight: 700;
-  color: #fff;
-  letter-spacing: 0.3px;
-  /* A soft dark halo rather than the title's hard offset shadow. The hub's
-     background is a pale sky-to-grass gradient, so white-on-pale is the whole
-     difficulty: a 1px offset vanished against it at the top of the gradient
-     and left the names looking washed out. A blur carries the contrast from
-     every side instead of one. */
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25), 0 2px 10px rgba(0, 0, 0, 0.30);
+  font-family: var(--round);
+  font-size: clamp(14px, 3vh, 22px);
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: 0.2px;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45), 0 2px 10px rgba(10, 6, 40, 0.75);
   white-space: nowrap;
 }
 
-/* A colour per game, not just a picture per game. Taras may not read the tiles,
-   so the more ways they differ the faster he finds the one he wants — and a
-   colour is recognised from further away than a shape. */
-#hub-screen .tile.ball .art {
-  background: #E8402A;
-  box-shadow: 0 8px 0 #A32615;
+/* A colour per game, not just a picture per game. Taras may not read the
+   tiles, so the more ways they differ the faster he finds the one he wants,
+   and a colour is recognised from further away than a shape. These are the
+   same four colours the tiles have always had, given depth. */
+#hub-screen .tile.ball {
+  --c1: #FF7A5C;
+  --c2: #E8402A;
+  --base: #A32615;
+  --glow: rgba(255, 96, 64, 0.55);
+}
+
+/* Lumo's purple is lifted a little brighter than the old flat #8A5CC7, and
+   rimmed in light, so it does not sink into the purple sky behind it. */
+#hub-screen .tile.lumo {
+  --c1: #B88CFF;
+  --c2: #8A5CC7;
+  --base: #5B3592;
+  --glow: rgba(184, 140, 255, 0.6);
 }
 
 #hub-screen .tile.lumo .art {
-  background: #8A5CC7;
-  box-shadow: 0 8px 0 #5B3592;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.22),
+    inset 0 -6px 14px rgba(0, 0, 0, 0.18),
+    0 8px 0 var(--base),
+    0 14px 34px var(--glow);
 }
 
-#hub-screen .tile.fun .art {
-  background: #F29A2E;
-  box-shadow: 0 8px 0 #B86A12;
+#hub-screen .tile.fun {
+  --c1: #FFC266;
+  --c2: #F29A2E;
+  --base: #B86A12;
+  --glow: rgba(255, 180, 80, 0.55);
 }
 
-/* Only the square depresses. The name staying put is what makes the square
-   read as the button. */
+#hub-screen .tile.fun svg .dot { fill: #F29A2E; }
+
+/* Only the square presses down. The name staying put is what makes the
+   square read as the button. */
 #hub-screen .tile:active .art {
   transform: translateY(6px);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -6px 14px rgba(0, 0, 0, 0.18),
+    0 2px 0 var(--base),
+    0 6px 16px var(--glow);
 }
 
-/* A short landscape window — 740x280 is the shortest this hub is held to — has
-   no room for the sun, the title, a tile and a name at their full sizes. The
-   sun is the one thing on the screen carrying no information, so it goes
-   first, and the title's margin tightens rather than the tiles shrinking. */
+/* A keyboard on a desktop: a clear ring around the tile in focus. */
+#hub-screen .tile:focus-visible .art {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+
+/* A short landscape window (740x280 is the shortest this hub is held to) has
+   less room between the title and the tiles; the moon tucks into its corner
+   rather than the tiles shrinking. */
 @media (orientation: landscape) and (max-height: 340px) {
-  #hub-screen .sun { display: none; }
   #hub-screen h1 { margin-bottom: 12px; }
+  .moon { top: 10px; }
+}
+
+/* Anyone whose phone asks for less motion gets the same screen, still. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .shooting-star { display: none; }
 }
 
 /* --------------------------------------------------------------------------
-   Please turn your phone — identical treatment to every game inside.
+   Please turn your phone. Identical treatment to every game inside, on
+   purpose: it is the same instruction everywhere, so it looks the same
+   everywhere.
    -------------------------------------------------------------------------- */
 #rotate-screen {
   display: none;
