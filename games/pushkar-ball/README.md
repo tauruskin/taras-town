@@ -25,14 +25,16 @@ still locked. Progress — which levels are open, which are finished — is save
 on the device, and a private-mode browser, or any storage that refuses to
 save, gets a playable game with no memory rather than an error.
 
-Losing all three hearts, or falling down a hole, sends the ball back to its
-level's last checkpoint — the start of the level, if none has been reached yet
-— and costs nothing else: no screen to dismiss, no wait, and nothing that
-follows the player between attempts except the hearts refilling. The ball
-blinks for `HEALTH.RESPAWN_SAFE` seconds where it arrives, and nothing can
-hurt it in that time. (Until December 2026 running out of hearts sent the ball
-to the very start and forgot its checkpoints, which on a long level undid
-minutes of play for one unlucky bump.)
+Falling down a hole with hearts left sends the ball back to its level's last
+checkpoint — the start of the level, if none has been reached yet — and costs
+nothing else: no screen to dismiss, no wait. Losing all three hearts starts
+the level over: the ball goes back to the very start with its hearts
+refilled, the checkpoints are forgotten, and the level is rebuilt as it was
+authored, crates, planks, enemies, the clock and this try's score included.
+Either way the ball blinks for `HEALTH.RESPAWN_SAFE` seconds where it
+arrives, and nothing can hurt it in that time. (For a while in December 2026
+a run-out sent the ball to its last checkpoint instead; Oleksandr asked for
+the full restart back.)
 
 **A score on every level.** The number at the top counts up as enemies are
 popped; at the flag the panel shows the level's score and up to three stars:

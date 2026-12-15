@@ -3587,15 +3587,17 @@ console.log('\n3s. level fifteen: each room needs its mechanic, and no crate is 
   }
 }
 
-// --- 4. exhausting hearts mid-level sends the ball back to its checkpoint -
+// --- 4. exhausting hearts mid-level starts the level over ----------------
 //
 // Everything above proves a level can be finished without ever running out
 // of hearts. This proves the OTHER path is real too: play level one for real
 // up to its first checkpoint, take three hits by hand (level one has no
 // enemies, and the runner clears its one spike patch without a touch, so
-// nothing there supplies them for real), and confirm the ball comes back at
-// that checkpoint with hearts refilled — not at the level's start, which is
-// where it went before Dec 2026, throwing away the whole run.
+// nothing there supplies them for real), and confirm the ball goes back to
+// the level's start with hearts refilled and the checkpoint un-armed. A run-
+// out sent it to the last checkpoint for a while in Dec 2026; Oleksandr asked
+// for the level to start over again instead. A plain fall still comes back to
+// the checkpoint, which checkpoints.mjs proves.
 console.log('\n4. exhausting hearts mid-level');
 {
   const data = LEVELS[0];
@@ -3634,7 +3636,8 @@ console.log('\n4. exhausting hearts mid-level');
     }
     const cp = level.checkpoints[0].x;
     console.log(`   after 3 hits past checkpoint 0: hearts=${ball.hearts}, x=${ball.x.toFixed(0)} (checkpoint ${cp}, level start ${spawn.x})`);
-    if (Math.abs(ball.x - cp) > 5) fail(`came back at x=${ball.x.toFixed(0)}, not level one's first checkpoint at ${cp}`);
+    if (Math.abs(ball.x - spawn.x) > 5) fail(`came back at x=${ball.x.toFixed(0)}, not level one's start at ${spawn.x}`);
+    if (level.checkpoints[0].taken) fail('level one: its first checkpoint stayed armed through a run-out');
     if (ball.hearts !== CONFIG.HEALTH.HEARTS) fail(`hearts did not refill: ${ball.hearts}`);
   }
 }

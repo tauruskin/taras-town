@@ -280,11 +280,11 @@ const alive = (ball, deaths, what) => {
   if (ball.hearts !== CONFIG.HEALTH.HEARTS) fail(`hearts did not refill at the checkpoint: ${ball.hearts}`);
 }
 
-// --- 8. running hearts to zero keeps the checkpoint ----------------------
+// --- 8. after running hearts to zero, the level starts over -------------
 //
-// health.mjs case 4 proves the ball comes back to the checkpoint. This
-// proves the checkpoint stays earned: home stays there, a later fall comes
-// back there too, and nothing has to be earned again.
+// health.mjs case 4 proves the ball goes back to the level's start and the
+// checkpoint un-arms. This proves that matters: rolling on, the ball earns
+// the same checkpoint again, exactly as on a fresh try.
 {
   const level = world();
   const input = stub();
@@ -304,16 +304,21 @@ const alive = (ball, deaths, what) => {
   run(ball, level, stub(), 1);
   console.log(`\n8. after running hearts to zero: x=${ball.x.toFixed(0)} (spawn ${level.spawn.x}), ` +
               `home.x=${ball.home.x.toFixed(0)}, checkpoint taken=${level.checkpoints[0].taken}, hearts=${ball.hearts}`);
-  if (Math.abs(ball.x - level.checkpoints[0].x) > 5) fail('8: the ball did not come back to the checkpoint');
-  if (ball.home.x !== level.checkpoints[0].x) fail('8: home left the checkpoint on a run-out');
-  if (!level.checkpoints[0].taken) fail('8: the checkpoint was un-armed on a run-out');
+  if (Math.abs(ball.x - level.spawn.x) > 5) fail('8: the ball did not go back to the level\'s start');
+  if (Math.abs(ball.home.x - level.spawn.x) > 5) fail('8: home stayed at the checkpoint through a run-out');
+  if (level.checkpoints[0].taken) fail('8: the checkpoint stayed taken through a run-out');
   if (ball.hearts !== CONFIG.HEALTH.HEARTS) fail('8: hearts did not refill on a run-out');
 
-  // A fall after that comes back to the same checkpoint.
+  // Roll back over the same checkpoint: it arms again, and a fall comes back to it.
+  input.right = true;
+  run(ball, level, input, 2.0);
+  input.right = false;
+  console.log(`   rolled on again: home.x=${ball.home.x.toFixed(0)}, taken=${level.checkpoints[0].taken}`);
+  if (!level.checkpoints[0].taken) fail('8: rolling over the checkpoint after the restart did not arm it');
   ball.die();
   run(ball, level, stub(), 1);
   console.log(`   and an ordinary fall after it: x=${ball.x.toFixed(0)}`);
-  if (Math.abs(ball.x - level.checkpoints[0].x) > 5) fail('8: a fall after a run-out did not come back to the checkpoint');
+  if (Math.abs(ball.x - level.checkpoints[0].x) > 5) fail('8: a fall after re-earning the checkpoint did not come back to it');
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL CHECKPOINT CHECKS PASSED');

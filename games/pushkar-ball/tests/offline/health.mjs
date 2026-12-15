@@ -73,12 +73,13 @@ const world = (checkpoints) => loadLevel({
   if (ball.hearts !== CONFIG.HEALTH.HEARTS - 2) fail(`hearts is ${ball.hearts}, expected ${CONFIG.HEALTH.HEARTS - 2}`);
 }
 
-// --- 4. the third hit exhausts hearts and sends the ball back to its LAST
-// CHECKPOINT, hearts refilled — not to the level's start -----------------
+// --- 4. the third hit exhausts hearts and sends the ball back to the
+// level's START, not the last checkpoint — hearts refilled ----------------
 //
-// It used to be the start, with every checkpoint un-armed. On a long level
-// that threw away minutes of play for three small mistakes; a run-out now
-// costs what a fall costs. And the ball comes back safe for a moment.
+// For a while a run-out went only to the last checkpoint; Oleksandr asked
+// for the start again. The checkpoints un-arm, home goes back to the start,
+// `restarted` tells flow.js to rebuild the level, and the ball still comes
+// back safe for a moment.
 {
   const level = world([{ x: 900, y: 760 }]);
   const input = stub();
@@ -107,16 +108,62 @@ const world = (checkpoints) => loadLevel({
               `x=${ball.x.toFixed(0)} (spawn ${spawn.x}, checkpoint home ${home.x}), ` +
               `ball.home.x=${ball.home.x.toFixed(0)}, checkpoint taken=${level.checkpoints[0].taken}, safe on arrival ${arrivedSafe}s`);
   if (ball.deaths !== 1) fail(`exhausting hearts should relocate exactly once; deaths=${ball.deaths}`);
-  if (Math.abs(ball.x - home.x) > 5) fail(`came back at x=${ball.x.toFixed(0)}, not the last checkpoint at ${home.x}`);
+  if (Math.abs(ball.x - spawn.x) > 5) fail(`came back at x=${ball.x.toFixed(0)}, not the level's start at ${spawn.x}`);
   if (ball.hearts !== CONFIG.HEALTH.HEARTS) fail(`hearts did not refill on arrival: ${ball.hearts}`);
-  if (Math.abs(ball.home.x - home.x) > 5) fail(`home moved to ${ball.home.x.toFixed(0)} on a run-out`);
-  if (!level.checkpoints[0].taken) fail('the checkpoint was un-armed by a run-out');
+  if (Math.abs(ball.home.x - spawn.x) > 5) fail(`home is still ${ball.home.x.toFixed(0)}, not back at the start, so the next fall would skip the ground being redone`);
+  if (level.checkpoints[0].taken) fail('the checkpoint stayed taken through a run-out, so it could never move home again');
+  if (!ball.restarted) fail('a run-out did not set `restarted`, so flow.js would not start the level over');
   if (!(arrivedSafe >= CONFIG.HEALTH.RESPAWN_SAFE - 1e-9)) fail(`the ball came back with only ${arrivedSafe}s of safety, not RESPAWN_SAFE`);
   // And that safety holds: a hit straight after arriving costs nothing.
   const before = ball.hearts;
   ball.iframe = CONFIG.HEALTH.RESPAWN_SAFE;
   ball.hit(1);
   if (ball.hearts !== before) fail('a hit during the safety after a respawn cost a heart');
+}
+
+// --- 4b. a fall with hearts left still comes back at the checkpoint, and
+// flow.js starts the whole level over on a run-out --------------------------
+{
+  const level = world([{ x: 900, y: 760 }]);
+  const input = stub();
+  const ball = new Ball(level.spawn.x, level.spawn.y);
+  input.right = true;
+  run(ball, level, input, 3.0);
+  input.right = false;
+  ball.die();
+  run(ball, level, stub(), CONFIG.DEFLATE.TIME + CONFIG.DEFLATE.INFLATE);
+  console.log(`\n4b. a fall with ${ball.hearts} heart(s) left came back at x=${ball.x.toFixed(0)}`);
+  if (Math.abs(ball.x - 900) > 5) fail(`a fall with hearts left came back at ${ball.x.toFixed(0)}, not the checkpoint at 900`);
+  if (ball.restarted) fail('a fall with hearts left started the level over');
+
+  const { Flow } = await import('../../js/flow.js');
+  const data = { id: 96, theme: 'hills', bounds: { w: 2400, h: 1080 }, spawn: { x: 200, y: 600 },
+    ground: [[[40, 760], [2000, 760]]], boxes: [], platforms: [], checkpoints: [{ x: 900, y: 760 }],
+    goal: { x: 1900, y: 760 } };
+  const pad = { left: false, right: true, takeJump: () => false, setControls() {} };
+  let starts = 0;
+  const flow = new Flow(pad, { levels: [data], onStart: () => { starts++; } });
+  flow.start(0);
+  for (let i = 0; i < Math.round(3 / CONFIG.STEP); i++) flow.step(CONFIG.STEP);
+  pad.right = false;
+  const old = flow.level;
+  const t0 = flow.level.time;
+  for (let i = 0; i < CONFIG.HEALTH.HEARTS; i++) {
+    flow.ball.iframe = 0;
+    flow.ball.hit(1);
+    for (let s = 0; s < Math.round(0.1 / CONFIG.STEP); s++) flow.step(CONFIG.STEP);
+  }
+  for (let s = 0; s < Math.round((CONFIG.DEFLATE.TIME + 0.05) / CONFIG.STEP); s++) flow.step(CONFIG.STEP);
+  console.log(`    through flow.js: started ${starts} time(s), a new level ${flow.level !== old}, ` +
+              `clock ${flow.level.time.toFixed(2)} (was ${t0.toFixed(2)}), ball at x=${flow.ball.x.toFixed(0)}, ` +
+              `hearts ${flow.ball.hearts}, hits ${flow.ball.hits}, inflating ${flow.ball.reviving > 0}`);
+  if (starts !== 2) fail(`flow.js started the level ${starts} time(s), not twice (once, then once over)`);
+  if (flow.level === old) fail('flow.js kept the old level after a run-out instead of starting it over');
+  if (flow.level.time > 0.5) fail(`the new level's clock reads ${flow.level.time.toFixed(2)}, not a fresh start`);
+  if (Math.abs(flow.ball.x - 200) > 5) fail(`after the run-out the ball is at ${flow.ball.x.toFixed(0)}, not the start`);
+  if (flow.ball.hearts !== CONFIG.HEALTH.HEARTS || flow.ball.hits !== 0) fail('the restarted try did not begin with full hearts and no hits');
+  if (!(flow.ball.reviving > 0)) fail('the ball did not re-inflate at the start');
+  if (flow.level.checkpoints[0].taken) fail('a checkpoint was still taken after the level started over');
 }
 
 // --- 5. a hit while already relocating does not count a second time -----

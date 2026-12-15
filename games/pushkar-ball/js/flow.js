@@ -96,6 +96,17 @@ export class Flow {
 
     if (this.mode === 'playing') {
       this.ball.update(dt, this.input, this.level);
+      // All three hearts gone: the ball has squashed and gone back to the
+      // level's start, and the level starts over with it, rebuilt as
+      // authored — crates, planks, enemies, the boss and the clock — and
+      // the score of this try with it. The new ball re-inflates where the
+      // old one would have, with the same moment of safety.
+      if (this.ball.restarted) {
+        this.start(this.levelIndex);
+        this.ball.reviving = CONFIG.DEFLATE.INFLATE;
+        this.ball.iframe = CONFIG.HEALTH.RESPAWN_SAFE;
+        return;
+      }
       if (this.ball.won) {
         this.mode = 'won';
         this.result = scoreFor({
