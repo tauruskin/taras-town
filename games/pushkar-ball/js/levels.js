@@ -2758,6 +2758,10 @@ class Level {
     this.goal = data.goal ? { ...data.goal } : null;
     this.theme = data.theme;
     this.time = 0;
+    // Every enemy popped this run, each counted once however often it comes
+    // back to be popped again — the score (flow.js) reads its size. A Set of
+    // the enemy objects themselves, which live as long as the level does.
+    this.popped = new Set();
 
     const segs = [];
 
@@ -3237,6 +3241,7 @@ class Level {
   /** An enemy popped: gone, and a burst in its own shade at fixed angles. */
   pop(e) {
     e.alive = false;
+    this.popped.add(e);
     // Fixed, evenly-spaced angles around the enemy's own position — not
     // randomised, so a level looks identical on every attempt, the same
     // reason moving platforms are a sine of level time rather than

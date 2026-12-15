@@ -28,6 +28,7 @@
 // it would be a trap the full run never sees.
 const { CONFIG } = await import('../../js/config.js');
 const { Ball } = await import('../../js/player.js');
+const { parFor } = await import('../../js/flow.js');
 const { LEVELS, loadLevel } = await import('../../js/levels.js');
 const { spikeHeight } = await import('../../js/hazards.js');
 
@@ -1686,8 +1687,11 @@ for (const data of LEVELS) {
     fail(`level ${data.id} was not finished cleanly ${bad.length} time(s) of ${LEADS.length * DELAYS.length}:`);
     for (const b of bad.slice(0, 5)) console.log('        ' + b);
   } else {
-    console.log(`   level ${data.id}: finished every time without failing, slowest in ${worst.toFixed(1)}s`);
+    console.log(`   level ${data.id}: finished every time without failing, slowest in ${worst.toFixed(1)}s (par ${parFor(data)}s)`);
   }
+  // The time star has to be reachable: a scripted run never dawdles, but it
+  // never takes a shortcut a person might either, so it must come in under par.
+  if (worst > parFor(data)) fail(`level ${data.id}: the scripted run took ${worst.toFixed(1)}s, over its par of ${parFor(data)}s`);
 }
 
 // --- 2. and from every checkpoint ------------------------------------------
@@ -3266,15 +3270,15 @@ console.log('\n3s. level fifteen: each room needs its mechanic, and no crate is 
   }
 }
 
-// --- 4. exhausting hearts mid-level sends the ball back to its start ------
+// --- 4. exhausting hearts mid-level sends the ball back to its checkpoint -
 //
 // Everything above proves a level can be finished without ever running out
 // of hearts. This proves the OTHER path is real too: play level one for real
 // up to its first checkpoint, take three hits by hand (level one has no
 // enemies, and the runner clears its one spike patch without a touch, so
-// nothing there supplies them for real), and confirm the ball comes
-// back at the level's spawn with hearts refilled, not at the checkpoint it
-// had already reached.
+// nothing there supplies them for real), and confirm the ball comes back at
+// that checkpoint with hearts refilled — not at the level's start, which is
+// where it went before Dec 2026, throwing away the whole run.
 console.log('\n4. exhausting hearts mid-level');
 {
   const data = LEVELS[0];
@@ -3311,8 +3315,9 @@ console.log('\n4. exhausting hearts mid-level');
         ball.update(CONFIG.STEP, { left: false, right: false, takeJump: () => false }, level);
       }
     }
-    console.log(`   after 3 hits past checkpoint 0: hearts=${ball.hearts}, x=${ball.x.toFixed(0)} (level start ${spawn.x})`);
-    if (Math.abs(ball.x - spawn.x) > 5) fail(`came back at x=${ball.x.toFixed(0)}, not level one's own start at ${spawn.x}`);
+    const cp = level.checkpoints[0].x;
+    console.log(`   after 3 hits past checkpoint 0: hearts=${ball.hearts}, x=${ball.x.toFixed(0)} (checkpoint ${cp}, level start ${spawn.x})`);
+    if (Math.abs(ball.x - cp) > 5) fail(`came back at x=${ball.x.toFixed(0)}, not level one's first checkpoint at ${cp}`);
     if (ball.hearts !== CONFIG.HEALTH.HEARTS) fail(`hearts did not refill: ${ball.hearts}`);
   }
 }

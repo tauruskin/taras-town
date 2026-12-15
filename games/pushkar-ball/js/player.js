@@ -62,25 +62,30 @@ export class Ball {
     this.hits = 0;
     this.iframe = 0;          // seconds of invincibility left after a hit
     // Set the instant hearts reach zero, and read (then cleared) by
-    // `respawn()` to decide whether to come back at the checkpoint or at the
-    // level's own start.
+    // `respawn()`, which refills the hearts when it is set.
     this.zeroHearts = false;
   }
 
   /**
-   * Send the ball back to its home — the checkpoint, or, once hearts have run
-   * out, the level's own start — and refill hearts if that is why it is here.
+   * Send the ball back to its home — the last checkpoint reached, or the
+   * level's start before any — and refill hearts if they ran out.
+   *
+   * Running out of hearts used to send the ball all the way back to the
+   * level's start and un-arm every checkpoint. On a long level that threw
+   * away minutes of play for three small mistakes, which is the opposite of
+   * the hub's rule that failing is harmless and instantly undone. Now a
+   * run-out costs exactly what a fall costs, a trip to the last checkpoint,
+   * and the hearts lost still count against the level's score.
    *
    * Every piece of carried state has to go, not just position. A leftover
    * upward velocity launches the ball off the respawn point; a leftover jump
    * in `buffer` fires the instant it lands; a leftover `platform` makes it
    * ride a platform elsewhere in the level.
    *
-   * Needs `level` only for the zero-hearts branch, to un-arm its checkpoints
-   * alongside resetting `home` — see the comment inside.
+   * Needs `level` to put its buttons, enemies and planks back.
    */
   respawn(level) {
-    const target = this.zeroHearts ? this.spawn : this.home;
+    const target = this.home;
     this.x = target.x;
     this.y = target.y;
     this.vx = 0; this.vy = 0;
@@ -91,7 +96,8 @@ export class Ball {
     this.platform = null;
     this.dying = 0;
     this.reviving = 0;
-    this.iframe = 0;
+    // A moment of safety as it reappears, blinking as after a hit.
+    this.iframe = CONFIG.HEALTH.RESPAWN_SAFE;
     // A fall or a run-out puts every button and timer back as the level
     // declared it, so a room is never left half-solved in a state nobody
     // chose. levels.mjs makes sure no checkpoint sits between a button and
@@ -104,18 +110,6 @@ export class Ball {
     if (this.zeroHearts) {
       this.hearts = CONFIG.HEALTH.HEARTS;
       this.zeroHearts = false;
-      // A zero-hearts fail is a full do-over of the level, not just of this
-      // one respawn: without this, `home` would still point at the last
-      // checkpoint taken before the run-out, and the very next ordinary fall
-      // would skip back past the ground this fail just sent the ball to redo.
-      this.home.x = this.spawn.x;
-      this.home.y = this.spawn.y;
-      // And the checkpoints themselves must un-arm, or nothing can ever move
-      // `home` off spawn again: `takeCheckpoint` skips any checkpoint already
-      // marked `taken`, so a taken checkpoint plus a spawn-reset `home` would
-      // send every subsequent fall for the rest of the level all the way back
-      // to spawn, not just this one.
-      for (const c of level.checkpoints) c.taken = false;
     }
   }
 
@@ -146,12 +140,12 @@ export class Ball {
     return true;
   }
 
-  /** Begin the squash-and-respawn sequence. `toSpawn` sends it to the level's own start instead of the last checkpoint, and is what a zero-heart fail asks for. */
-  _relocate(toSpawn) {
+  /** Begin the squash-and-respawn sequence. `outOfHearts` has the respawn refill the hearts. */
+  _relocate(outOfHearts) {
     this.dying = CONFIG.DEFLATE.TIME;
     this.reviving = 0;
     this.vx = 0; this.vy = 0;
-    this.zeroHearts = toSpawn;
+    this.zeroHearts = outOfHearts;
     this.deaths++;
   }
 
@@ -169,8 +163,8 @@ export class Ball {
   /**
    * Touched a spike or an enemy while still inside the level. With hearts
    * left, this is a flash and a knockback and the ball stays in play under
-   * control; at zero hearts it is the same full relocation a fall causes,
-   * back to the level's start rather than a checkpoint.
+   * control; at zero hearts it is the same relocation a fall causes, back
+   * to the last checkpoint with the hearts refilled.
    *
    * @param knockDir -1 or 1: which way to push the ball, away from whatever
    *                  it touched.

@@ -449,11 +449,60 @@ export const CONFIG = {
     // than a shove — a purely horizontal knock is easy to miss at a glance.
     KNOCKBACK: 260,
     KNOCKBACK_UP: 200,
+    // Seconds of safety after coming back from a fail, blinking like a hit.
+    // Without it a walker patrolling past a checkpoint, or a lob already in
+    // the air, could hit the ball the instant it reappears, before a thumb
+    // has had time to do anything.
+    RESPAWN_SAFE: 1.5,
   },
 
   // ---------------------------------------------------------------------
   // Spikes
   // ---------------------------------------------------------------------
+  // ---------------------------------------------------------------------
+  // Score
+  // ---------------------------------------------------------------------
+  // Every level, old and new, is scored the same way when the flag is
+  // touched (flow.js `scoreFor`):
+  //
+  //   FINISH                                  for getting there at all
+  // + POP for each enemy popped               each enemy counts ONCE, so
+  //                                           waiting for a shell or charger
+  //                                           to come back and popping it
+  //                                           again earns nothing
+  // + PER_SECOND for each whole second under the level's PAR
+  // + CAREFUL, less CAREFUL_LOSS for each heart lost (a fall loses one too),
+  //   never below nothing
+  //
+  // And the panel's three stars: one for finishing, one for finishing within
+  // PAR, one for finishing without losing a single heart.
+  //
+  // PAR is seconds, per level id. Each is the slowest time finish.mjs's
+  // scripted run takes over thirty tries, times one and a half, rounded up
+  // to five — so the time star is always reachable, and finish.mjs fails if
+  // a level ever gets slower than its par. Level seven has no scripted route,
+  // so its par is a hand estimate from its length.
+  SCORE: {
+    FINISH: 1000,
+    POP: 100,
+    PER_SECOND: 10,
+    CAREFUL: 300,
+    CAREFUL_LOSS: 100,
+    PAR: {
+      1: 75, 2: 60, 3: 70, 4: 65, 5: 50, 6: 80, 7: 60, 8: 55, 9: 55, 10: 55,
+      11: 60, 12: 40, 13: 30, 14: 30, 15: 70, 16: 30, 17: 30, 18: 40, 19: 30, 20: 35,
+    },
+    // The running score during play, top-centre, clear of the hearts on the
+    // left and the corner buttons on the right. Digits only.
+    HUD_TOP: 20,       // top of the digits, from the top of the screen
+    HUD_SIZE: 26,
+    // The level's own number, small in the results panel's top-left corner,
+    // now that the big digit in the middle of the panel is the score.
+    TAG_X: 34,         // centre, from the panel's left edge
+    TAG_Y: 30,         // centre, from the panel's top edge
+    TAG_SIZE: 20,
+  },
+
   SPIKE: {
     H: 26,               // drawn height above the ground they stand on
     TOOTH_W: 20,         // one tooth, so a patch is drawn as w / TOOTH_W teeth

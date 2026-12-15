@@ -245,6 +245,31 @@ export const Hearts = {
   },
 };
 
+/**
+ * Score — the running score during play, top-centre: the enemies popped so
+ * far. The finish's bonuses are added on the results panel.
+ */
+export const Score = {
+  at(w, h) {
+    const S = CONFIG.SCORE;
+    return { x: w / 2, y: S.HUD_TOP + S.HUD_SIZE / 2, size: S.HUD_SIZE };
+  },
+
+  draw(ctx, w, h, score) {
+    const C = CONFIG.COLOURS;
+    const p = Score.at(w, h);
+    ctx.font = `bold ${p.size}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // A dark edge under light digits, so they read over sky and ground alike.
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = C.PANEL_INK;
+    ctx.strokeText(String(score), p.x, p.y);
+    ctx.fillStyle = C.STAR_ON;
+    ctx.fillText(String(score), p.x, p.y);
+  },
+};
+
 /** A simple heart: two lobes and a point, filled as one shape. */
 function heart(ctx, cx, cy, r, colour) {
   ctx.beginPath();
@@ -375,6 +400,16 @@ export const Panel = {
     return { x: b.x + b.w / 2, y: b.y + R.NUMBER_Y, size: R.NUMBER_SIZE };
   },
 
+  /**
+   * Where the level's own number goes now that the big digit is the score:
+   * small, in the panel's top-left corner, clear of the row of stars.
+   */
+  tag(w, h) {
+    const S = CONFIG.SCORE;
+    const b = Panel.box(w, h);
+    return { x: b.x + S.TAG_X, y: b.y + S.TAG_Y, size: S.TAG_SIZE };
+  },
+
   /** Which of the panel's buttons is at this point, or null. */
   at(px, py, w, h) {
     for (const name of PANEL_NAMES) {
@@ -388,14 +423,15 @@ export const Panel = {
   /**
    * Draw it.
    *
-   * @param level the level's own id, as a digit. The one kind of text he reads
-   *              reliably, and the only text this game draws anywhere.
-   * @param stars how many of three are earned. Phase 2 has no gems to collect,
-   *              so finishing earns one; the other two arrive with gems in
-   *              phase 3 and are drawn empty until then. Empty rather than
-   *              absent, so the picture already says there is more to get.
+   * @param level the level's own id, small in the corner.
+   * @param stars how many of three are earned: finishing, finishing within
+   *              par, and finishing without losing a heart (flow.js).
+   *              Empty ones are still drawn, so the picture says there is
+   *              more to get.
+   * @param score the big digits in the middle — digits are the one kind of
+   *              text he reads reliably, and the only text this game draws.
    */
-  draw(ctx, w, h, { level, stars }) {
+  draw(ctx, w, h, { level, stars, score = 0 }) {
     const C = CONFIG.COLOURS;
     const b = Panel.box(w, h);
 
@@ -412,7 +448,7 @@ export const Panel = {
       star(ctx, s.x, s.y, s.r, i < stars ? C.STAR_ON : C.STAR_OFF);
     }
 
-    // The level number. `textAlign`/`textBaseline` are set every time rather
+    // The score. `textAlign`/`textBaseline` are set every time rather
     // than once at the top of the file, because this context is shared with
     // the whole of the world drawing and cannot be assumed to be in any
     // particular state — and because setting them here is what makes
@@ -423,7 +459,12 @@ export const Panel = {
     ctx.font = `bold ${n.size}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(level), n.x, n.y);
+    ctx.fillText(String(score), n.x, n.y);
+
+    // The level's own number, small, in the corner.
+    const t = Panel.tag(w, h);
+    ctx.font = `bold ${t.size}px system-ui, sans-serif`;
+    ctx.fillText(String(level), t.x, t.y);
 
     // Retry: a curved arrow, drawn as an arc with a head on its end. Level
     // select: a grid. Pictures, never words.

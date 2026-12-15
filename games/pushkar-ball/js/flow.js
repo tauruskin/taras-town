@@ -48,6 +48,9 @@ export class Flow {
     // a tangle.
     this.mode = 'playing';
     this.wonFor = 0;          // seconds the results panel has been up
+    // The finish's score and stars, worked out on the step the flag is
+    // touched (see `scoreFor`). Null while a level is being played.
+    this.result = null;
   }
 
   /**
@@ -60,6 +63,7 @@ export class Flow {
    */
   start(i) {
     this.levelIndex = i;
+    this.result = null;
     this.level = loadLevel(this.levels[i]);
     this.ball = new Ball(this.level.spawn.x, this.level.spawn.y);
     this.mode = 'playing';
@@ -94,6 +98,12 @@ export class Flow {
       this.ball.update(dt, this.input, this.level);
       if (this.ball.won) {
         this.mode = 'won';
+        this.result = scoreFor({
+          time: this.level.time,
+          pops: this.level.popped.size,
+          hits: this.ball.hits,
+          par: parFor(this.level.data),
+        });
         this.onWin(this);
         // The controls go off, and every press in flight is dropped, on the
         // step the flag is touched. See Input.setControls for what each of
@@ -144,14 +154,46 @@ export class Flow {
     return null;
   }
 
-  /**
-   * How many of the panel's three stars this finish earned.
-   *
-   * One, for finishing, because phase 2 has nothing else to earn them with.
-   * Phase 3 brings gems, and this is where counting them belongs — named here
-   * so that is a change to one function rather than a hunt for a literal.
-   */
+  /** How many of the panel's three stars this finish earned: see `scoreFor`. */
   get stars() {
-    return 1;
+    return this.result ? this.result.stars : 1;
   }
+
+  /** The score the panel shows, 0 until the flag is touched. */
+  get score() {
+    return this.result ? this.result.score : 0;
+  }
+
+  /** The running score during play: the enemies popped so far. */
+  get liveScore() {
+    return this.level ? this.level.popped.size * CONFIG.SCORE.POP : 0;
+  }
+}
+
+/** A level's par in seconds: its own `par`, else the table in CONFIG.SCORE. */
+export function parFor(data) {
+  return data.par ?? CONFIG.SCORE.PAR[data.id] ?? 60;
+}
+
+/**
+ * The score for one finish, and its stars. Pure arithmetic on four numbers,
+ * so a test can check every case without playing a level.
+ *
+ * @param time  seconds from the level's start (or its last retry) to the flag
+ * @param pops  how many different enemies were popped
+ * @param hits  hearts lost on the way, a fall included
+ * @param par   the level's par, in seconds
+ * @returns { score, stars, parts: { finish, pops, time, careful } }
+ */
+export function scoreFor({ time, pops, hits, par }) {
+  const S = CONFIG.SCORE;
+  const parts = {
+    finish: S.FINISH,
+    pops: S.POP * pops,
+    time: S.PER_SECOND * Math.max(0, Math.floor(par - time)),
+    careful: Math.max(0, S.CAREFUL - S.CAREFUL_LOSS * hits),
+  };
+  const score = parts.finish + parts.pops + parts.time + parts.careful;
+  const stars = 1 + (time <= par ? 1 : 0) + (hits === 0 ? 1 : 0);
+  return { score, stars, parts };
 }

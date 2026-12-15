@@ -1,5 +1,6 @@
 /**
- * save.js — which levels are open and which are finished, and nothing else.
+ * save.js — which levels are open, which are finished, and each level's best
+ * score (at the bottom of the file).
  *
  * The storage is handed in rather than reached for, so this file never touches
  * `localStorage` at import time and Node can test every failure: main.js passes
@@ -70,4 +71,66 @@ function clean(data, levels) {
     unlocked = Math.min(n, Math.max(unlocked, i + 2));
   }
   return { unlocked, finished };
+}
+
+// ---------------------------------------------------------------------------
+// Best scores
+// ---------------------------------------------------------------------------
+// Each level's best score and the most stars it has earned, by level id. Kept
+// under a key of its own rather than inside the progress above, so a save
+// from before scoring existed loads exactly as it always did, and a broken
+// best-score record can never cost anyone an unlocked level.
+
+export const BEST_KEY = 'pushkar-ball-best';
+
+/** Best scores from `storage`, cleaned against `levels`. Never throws. */
+export function loadBest(storage, levels) {
+  try {
+    const raw = storage.getItem(BEST_KEY);
+    if (!raw) return {};
+    return cleanBest(JSON.parse(raw), levels);
+  } catch (_) {
+    return {};
+  }
+}
+
+/** Write `best`. True if it was stored, false if storage refused. */
+export function saveBest(storage, best) {
+  try {
+    storage.setItem(BEST_KEY, JSON.stringify(best));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/**
+ * Best scores after a finish on level `id` with `result` ({ score, stars },
+ * as flow.js makes it). The higher score and the most stars are each kept,
+ * separately: a fast run and a careful run can each earn a star, and both
+ * stay earned. A new object; the one given is left alone.
+ */
+export function recordBest(best, id, result) {
+  if (!result) return { ...best };
+  const old = best[id];
+  return {
+    ...best,
+    [id]: {
+      score: Math.max(old ? old.score : 0, result.score),
+      stars: Math.max(old ? old.stars : 0, result.stars),
+    },
+  };
+}
+
+function cleanBest(data, levels) {
+  const out = {};
+  if (!data || typeof data !== 'object') return out;
+  for (const l of levels) {
+    const e = data[l.id];
+    if (!e) continue;
+    const score = Number.isInteger(e.score) && e.score > 0 ? e.score : 0;
+    const stars = Number.isInteger(e.stars) ? Math.min(3, Math.max(0, e.stars)) : 0;
+    if (score || stars) out[l.id] = { score, stars };
+  }
+  return out;
 }

@@ -15,9 +15,9 @@ import { CONFIG } from './config.js';
 import { LEVELS } from './levels.js';
 import { Camera } from './camera.js';
 import { Input } from './input.js';
-import { Buttons, Overlay, Panel, Hearts } from './ui.js';
+import { Buttons, Overlay, Panel, Hearts, Score } from './ui.js';
 import { Flow } from './flow.js';
-import { loadProgress, saveProgress, markWon } from './save.js';
+import { loadProgress, saveProgress, markWon, loadBest, saveBest, recordBest } from './save.js';
 import { drawSpikes } from './hazards.js';
 import { drawEnemies } from './enemies.js';
 import { drawWires, drawSenders, drawReceivers } from './circuits.js';
@@ -106,6 +106,8 @@ function levelBegan(f) {
 // null store simply means a game with no memory, which save.js handles.
 const store = (() => { try { return window.localStorage; } catch (_) { return null; } })();
 let progress = loadProgress(store, LEVELS);
+// Each level's best score and stars, kept apart from `progress` (save.js).
+let best = loadBest(store, LEVELS);
 
 // Winning, the results panel, retry and moving on all live in flow.js, where
 // node can test them. This file keeps the loop, the camera and the drawing.
@@ -115,6 +117,8 @@ const flow = new Flow(input, {
   onWin: (f) => {
     progress = markWon(progress, f.levelIndex, LEVELS);
     saveProgress(store, progress);
+    best = recordBest(best, LEVELS[f.levelIndex].id, f.result);
+    saveBest(store, best);
   },
 });
 // Level one is loaded behind the screens so the canvas always has a world to
@@ -132,6 +136,10 @@ const levelsScreen = document.getElementById('levels-screen');
 const grid = document.getElementById('level-grid');
 
 const STAR = '<svg class="star" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 L30 18 L45 19 L33 29 L37 44 L24 36 L11 44 L15 29 L3 19 L18 18 Z"/></svg>';
+/** Three small stars along a tile's foot, the first `n` lit. */
+const pips = (n) => '<span class="pips" aria-hidden="true">' +
+  [0, 1, 2].map((i) => `<svg class="pip${i < n ? ' on' : ''}" viewBox="0 0 48 48"><path d="M24 4 L30 18 L45 19 L33 29 L37 44 L24 36 L11 44 L15 29 L3 19 L18 18 Z"/></svg>`).join('') +
+  '</span>';
 const LOCK = '<svg class="lock" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 22 V16 a10 10 0 0 1 20 0 V22 H38 V44 H10 V22 Z M19 22 H29 V16 a5 5 0 0 0 -10 0 Z"/></svg>';
 
 /**
@@ -152,6 +160,9 @@ function showLevels() {
       b.setAttribute('aria-label', `Level ${data.id}`);
       b.textContent = String(data.id);
       if (done) b.insertAdjacentHTML('beforeend', STAR);
+      // The best stars earned on it, as a row of three small ones.
+      const got = best[data.id];
+      if (got) b.insertAdjacentHTML('beforeend', pips(got.stars));
       b.addEventListener('click', () => play(i));
     } else {
       b.setAttribute('aria-label', 'Locked');
@@ -333,9 +344,10 @@ function draw() {
   // panel is not a thing that should be possible, and because a thumb aiming
   // at the panel's own buttons would otherwise be landing on the jump button.
   if (flow.mode === 'won') {
-    Panel.draw(ctx, cssW, cssH, { level: level.data.id, stars: flow.stars });
+    Panel.draw(ctx, cssW, cssH, { level: level.data.id, stars: flow.stars, score: flow.score });
   } else {
     Hearts.draw(ctx, cssW, cssH, ball.hearts);
+    Score.draw(ctx, cssW, cssH, flow.liveScore);
     Buttons.draw(ctx, cssW, cssH, input.held());
   }
 }

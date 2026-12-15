@@ -73,8 +73,12 @@ const world = (checkpoints) => loadLevel({
   if (ball.hearts !== CONFIG.HEALTH.HEARTS - 2) fail(`hearts is ${ball.hearts}, expected ${CONFIG.HEALTH.HEARTS - 2}`);
 }
 
-// --- 4. the third hit exhausts hearts and sends the ball to the level's
-// START, not the last checkpoint — and refills on arrival ----------------
+// --- 4. the third hit exhausts hearts and sends the ball back to its LAST
+// CHECKPOINT, hearts refilled — not to the level's start -----------------
+//
+// It used to be the start, with every checkpoint un-armed. On a long level
+// that threw away minutes of play for three small mistakes; a run-out now
+// costs what a fall costs. And the ball comes back safe for a moment.
 {
   const level = world([{ x: 900, y: 760 }]);
   const input = stub();
@@ -88,27 +92,31 @@ const world = (checkpoints) => loadLevel({
   const spawn = { ...ball.spawn };
   if (home.x === spawn.x) fail('home and spawn are the same point, so this cannot tell them apart');
 
+  let arrivedSafe = null;
   for (let i = 0; i < CONFIG.HEALTH.HEARTS; i++) {
     ball.hit(1);
-    run(ball, level, stub(), CONFIG.HEALTH.IFRAME + 0.05);
+    for (let s = 0; s < Math.round((CONFIG.HEALTH.IFRAME + 0.05) / CONFIG.STEP); s++) {
+      const was = ball.reviving;
+      level.update(CONFIG.STEP);
+      ball.update(CONFIG.STEP, stub(), level);
+      if (was === 0 && ball.reviving > 0 && arrivedSafe === null) arrivedSafe = ball.iframe;
+    }
   }
+  run(ball, level, stub(), CONFIG.DEFLATE.TIME + CONFIG.DEFLATE.INFLATE);
   console.log(`\n4. after ${CONFIG.HEALTH.HEARTS} hits: hearts=${ball.hearts}, deaths=${ball.deaths}, ` +
               `x=${ball.x.toFixed(0)} (spawn ${spawn.x}, checkpoint home ${home.x}), ` +
-              `ball.home.x=${ball.home.x.toFixed(0)}, checkpoint taken=${level.checkpoints[0].taken}`);
+              `ball.home.x=${ball.home.x.toFixed(0)}, checkpoint taken=${level.checkpoints[0].taken}, safe on arrival ${arrivedSafe}s`);
   if (ball.deaths !== 1) fail(`exhausting hearts should relocate exactly once; deaths=${ball.deaths}`);
-  if (Math.abs(ball.x - spawn.x) > 5) fail(`came back at x=${ball.x.toFixed(0)}, not the level's start at ${spawn.x}`);
+  if (Math.abs(ball.x - home.x) > 5) fail(`came back at x=${ball.x.toFixed(0)}, not the last checkpoint at ${home.x}`);
   if (ball.hearts !== CONFIG.HEALTH.HEARTS) fail(`hearts did not refill on arrival: ${ball.hearts}`);
-
-  // A zero-hearts fail is a full do-over, not just of this one respawn: the
-  // ball's checkpoint credit must reset too, or the very next ordinary fall
-  // would skip back past the ground this fail just sent it to redo.
-  if (Math.abs(ball.home.x - spawn.x) > 5) {
-    fail(`home is still ${ball.home.x.toFixed(0)}, not reset to spawn at ${spawn.x} — the next ` +
-         `ordinary fall would skip back to the checkpoint instead of redoing this ground`);
-  }
-  if (level.checkpoints[0].taken) {
-    fail('the checkpoint stayed taken through a zero-hearts reset, so it can never re-arm home again');
-  }
+  if (Math.abs(ball.home.x - home.x) > 5) fail(`home moved to ${ball.home.x.toFixed(0)} on a run-out`);
+  if (!level.checkpoints[0].taken) fail('the checkpoint was un-armed by a run-out');
+  if (!(arrivedSafe >= CONFIG.HEALTH.RESPAWN_SAFE - 1e-9)) fail(`the ball came back with only ${arrivedSafe}s of safety, not RESPAWN_SAFE`);
+  // And that safety holds: a hit straight after arriving costs nothing.
+  const before = ball.hearts;
+  ball.iframe = CONFIG.HEALTH.RESPAWN_SAFE;
+  ball.hit(1);
+  if (ball.hearts !== before) fail('a hit during the safety after a respawn cost a heart');
 }
 
 // --- 5. a hit while already relocating does not count a second time -----

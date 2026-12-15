@@ -128,6 +128,11 @@ button svg { width: 60%; height: 60%; fill: #fff; }
    `button svg` (0,0,2), so these sizes and fills win over its 60% white. */
 .tile svg.lock { width: 46%; height: 46%; fill: #78868F; }
 .tile svg.star { position: absolute; top: 6%; right: 6%; width: 30%; height: 30%; fill: #FFC93C; }
+/* The best stars a level has earned: finishing, beating its par, losing no
+   heart. A row of three along the tile's foot, under the digits. */
+.tile .pips { position: absolute; left: 0; right: 0; bottom: 5%; display: flex; justify-content: center; gap: 4%; }
+.tile .pips svg.pip { width: 20%; height: auto; aspect-ratio: 1; fill: rgba(0, 0, 0, .18); }
+.tile .pips svg.pip.on { fill: #FFC93C; stroke: #B8860B; stroke-width: 3; }
 
 /* Portrait: cover everything and ask for a turn, without a word. */
 #rotate-screen {
