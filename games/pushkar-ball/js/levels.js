@@ -2555,6 +2555,258 @@ export const LEVELS = [
     ],
   },
 
+  // Level twenty-six, the long road: a long level with something new every
+  // screen. A belt into a walker and a plank wall to smash at full speed;
+  // a door of three toggles (one lit to put out, one to light from behind);
+  // plank stairs over a pit; a walker; a fan out of a shaft; a timer to beat
+  // onto a bridge; and a backwards belt to the flag past a last walker.
+  {
+    id: 26,
+    theme: 'hills',
+    bounds: { w: 9800, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 9600, y: 760 },
+
+    ground: [
+      [[40, 760], [4300, 760]],
+      [[5160, 640], [6000, 640]],
+      [[6000, 960], [6900, 960]],
+      [[6900, 760], [7700, 760]],
+      [[8100, 760], [9760, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 9760, y: 0, w: 40, h: 1080 },
+      { x: 3500, y: 0, w: 40, h: 560 },
+      { x: 6660, y: 420, w: 240, h: 540 },
+    ],
+
+    belts: [
+      { x: 500, y: 760, w: 400, speed: 220 },
+      { x: 8700, y: 760, w: 500, speed: -180 },
+    ],
+
+    breakables: [
+      { x: 1650, y: 560, w: 30, h: 200 },
+    ],
+
+    crumbles: [
+      { x: 4360, y: 720, w: 340 },
+      { x: 4760, y: 680, w: 340 },
+    ],
+
+    fans: [
+      { x: 6540, y: 960, w: 120, h: 680 },
+    ],
+
+    spikes: [
+      { x: 2000, y: 760, w: 90 },
+    ],
+
+    senders: [
+      { id: 'a', kind: 'toggle', x: 2700, y: 760, face: 'left' },
+      { id: 'b', kind: 'toggle', x: 3020, y: 760, face: 'left', on: true },
+      { id: 'c', kind: 'toggle', x: 3350, y: 760, face: 'right' },
+      { id: 't', kind: 'timer', x: 7300, y: 760, face: 'left', time: 3 },
+    ],
+
+    gates: [
+      { x: 3500, y: 560, w: 40, h: 200, needs: ['a', '!b', 'c'] },
+    ],
+
+    bridges: [
+      { x: 7700, y: 760, w: 400, dir: 1, needs: ['t'] },
+    ],
+
+    platforms: [],
+
+    enemies: [
+      { kind: 'walker', x: 1250, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 5550, y: 640 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 9350, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+    ],
+
+    checkpoints: [
+      { x: 2400, y: 760 },
+      { x: 5280, y: 640 },
+      { x: 8300, y: 760 },
+    ],
+  },
+
+  // Level twenty-seven, the evening climb: a belt into a bounce pad up onto
+  // a shelf with teeth on it, a bug to roll under and one to stomp across a
+  // gap; a fan that runs only once a lit toggle is put out and a back-facing
+  // timer is lit, up to a ledge with a walker; plank stairs, a plank wall
+  // and a walker; and a last door of two toggles before a backwards belt.
+  {
+    id: 27,
+    theme: 'dusk',
+    bounds: { w: 10400, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 10200, y: 760 },
+
+    ground: [
+      [[40, 760], [2400, 760]],
+      [[2850, 760], [3900, 760]],
+      [[5420, 760], [6200, 760]],
+      [[6800, 760], [10360, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 10360, y: 0, w: 40, h: 1080 },
+      { x: 1220, y: 560, w: 600, h: 200 },
+      // The ledge the fan lifts the ball onto.
+      { x: 4020, y: 460, w: 1400, h: 300 },
+      { x: 9100, y: 0, w: 40, h: 560 },
+    ],
+
+    belts: [
+      { x: 400, y: 760, w: 400, speed: 200 },
+      { x: 9400, y: 760, w: 500, speed: -180 },
+    ],
+
+    pads: [
+      { x: 1000, y: 760, w: CONFIG.BOUNCE.W },
+    ],
+
+    breakables: [
+      { x: 7100, y: 600, w: 30, h: 160 },
+    ],
+
+    crumbles: [
+      { x: 6200, y: 760, w: 150 },
+      { x: 6350, y: 760, w: 150 },
+      { x: 6500, y: 760, w: 150 },
+      { x: 6650, y: 760, w: 150 },
+    ],
+
+    fans: [
+      { x: 3900, y: 760, w: 120, h: 440, needs: ['f', '!g'] },
+    ],
+
+    spikes: [
+      { x: 1570, y: 560, w: 90 },
+    ],
+
+    senders: [
+      { id: 'g', kind: 'toggle', x: 3300, y: 760, face: 'left', on: true },
+      { id: 'f', kind: 'timer', x: 3650, y: 760, face: 'right', time: 4 },
+      { id: 'x', kind: 'toggle', x: 8500, y: 760, face: 'left', on: true },
+      { id: 'y', kind: 'toggle', x: 8850, y: 760, face: 'right' },
+    ],
+
+    gates: [
+      { x: 9100, y: 560, w: 40, h: 200, needs: ['!x', 'y'] },
+    ],
+
+    bridges: [],
+
+    platforms: [],
+
+    enemies: [
+      { kind: 'flier', x: 2100, y: 610, dist: 30, period: 2.4 },
+      { kind: 'flier', x: 2630, y: 700, dist: 30, period: 2.4 },
+      { kind: 'walker', x: 4700, y: 460 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 7600, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+    ],
+
+    checkpoints: [
+      { x: 3000, y: 760 },
+      { x: 4250, y: 460 },
+      { x: 8300, y: 760 },
+    ],
+  },
+
+  // Level twenty-eight, the grand tour and the last: a belt, a walker and a
+  // plank wall, teeth and a bug to stomp across a gap; two timers for one
+  // door, the long one first; plank stairs, a walker and a fan out of a
+  // shaft; a bug to roll under and a bridge that wants one toggle lit and
+  // one put out from behind; a backwards belt, a bounce pad onto a toothed
+  // shelf, and one last walker before the flag.
+  {
+    id: 28,
+    theme: 'hills',
+    bounds: { w: 11400, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 11250, y: 760 },
+
+    ground: [
+      [[40, 760], [2200, 760]],
+      [[2650, 760], [4400, 760]],
+      [[5260, 640], [6100, 640]],
+      [[6100, 960], [7000, 960]],
+      [[7000, 760], [8400, 760]],
+      [[8700, 760], [11360, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 11360, y: 0, w: 40, h: 1080 },
+      { x: 3850, y: 0, w: 40, h: 560 },
+      { x: 6760, y: 420, w: 240, h: 540 },
+      { x: 9870, y: 560, w: 600, h: 200 },
+    ],
+
+    belts: [
+      { x: 400, y: 760, w: 400, speed: 200 },
+      { x: 9100, y: 760, w: 500, speed: -180 },
+    ],
+
+    pads: [
+      { x: 9650, y: 760, w: CONFIG.BOUNCE.W },
+    ],
+
+    breakables: [
+      { x: 1500, y: 560, w: 30, h: 200 },
+    ],
+
+    crumbles: [
+      { x: 4460, y: 720, w: 340 },
+      { x: 4860, y: 680, w: 340 },
+    ],
+
+    fans: [
+      { x: 6640, y: 960, w: 120, h: 680 },
+    ],
+
+    spikes: [
+      { x: 1850, y: 760, w: 90 },
+      { x: 10220, y: 560, w: 90 },
+    ],
+
+    senders: [
+      { id: 'a', kind: 'timer', x: 3050, y: 760, face: 'left', time: 6 },
+      { id: 'b', kind: 'timer', x: 3500, y: 760, face: 'right', time: 2.5 },
+      { id: 'p', kind: 'toggle', x: 7680, y: 760, face: 'left' },
+      { id: 'q', kind: 'toggle', x: 8000, y: 760, face: 'right', on: true },
+    ],
+
+    gates: [
+      { x: 3850, y: 560, w: 40, h: 200, needs: ['a', 'b'] },
+    ],
+
+    bridges: [
+      { x: 8400, y: 760, w: 300, dir: 1, needs: ['p', '!q'] },
+    ],
+
+    platforms: [],
+
+    enemies: [
+      { kind: 'walker', x: 1150, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'flier', x: 2430, y: 700, dist: 30, period: 2.4 },
+      { kind: 'walker', x: 5650, y: 640 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'flier', x: 7300, y: 610, dist: 30, period: 2.4 },
+      { kind: 'walker', x: 11000, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+    ],
+
+    checkpoints: [
+      { x: 2800, y: 760 },
+      { x: 5380, y: 640 },
+      { x: 8900, y: 760 },
+    ],
+  },
 ];
 
 /**

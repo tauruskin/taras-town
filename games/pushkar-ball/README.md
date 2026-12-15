@@ -16,7 +16,7 @@ else from them — no artwork, no names, no level layouts.
 
 ## What is here, and what is not
 
-**Twenty-five levels**, chosen from a level-select screen rather than played
+**Twenty-eight levels**, chosen from a level-select screen rather than played
 in a fixed order: level one is always open, and finishing a level opens the
 next one. A tile shows its level's number, a star once it is finished, three
 small stars for the best run so far, a highlight
@@ -569,6 +569,28 @@ Every new level's par is its slowest scripted run times two, because a first
 try needs a moment to think. Levels are spaced so a hop over one post lands
 between it and the next: a post closer than about 350 after another gets hit
 by the landing.
+
+## Levels twenty-six to twenty-eight
+
+Long levels, each about ten thousand units, three checkpoints and a fresh
+thing every screen, mixing what came before: belts, bounce pads, plank walls
+to smash at full speed, plank stairs over pits, fans out of shafts, bugs to
+roll under and bugs to stomp across a gap, walkers, and a switch door or
+bridge or two.
+
+- **26, the long road.** A belt into a walker and a plank wall; a door of three
+  toggles (light one, put a lit one out, light one from behind); plank stairs,
+  a walker and a fan out of a shaft; a timer to beat onto a bridge; a
+  backwards belt and a last walker.
+- **27, the evening climb.** A belt into a bounce pad up onto a toothed shelf;
+  a bug to roll under and one to stomp across a gap; a fan that runs only with
+  a lit toggle put out and a back-facing timer lit, up to a ledge with a
+  walker; plank stairs, a plank wall and a walker; two toggles for the last
+  door and a backwards belt.
+- **28, the grand tour.** A walker and a plank wall, teeth and a bug across a
+  gap; two timers for one door; plank stairs, a walker and a fan out of a
+  shaft; a bug to roll under and a bridge of two toggles; a backwards belt, a
+  bounce pad onto a toothed shelf and one last walker.
 
 ## Levels are data
 

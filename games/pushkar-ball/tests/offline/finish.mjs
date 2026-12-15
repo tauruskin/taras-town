@@ -1700,6 +1700,25 @@ const ROUTES = {
     { run: 700 }, { hit: 'a' }, { hop: 'a' }, { hop: 'b' }, { hit: 'b' }, { hop: 'c' },
     { run: 1950 }, { hit: 'g' }, { hop: 'g' }, { hop: 'f' }, { hit: 'f' }, { run: 4100 },
   ]),
+  // Level twenty-six, the long road: the runner for the stretches between,
+  // steps for the toggle door and the timer bridge.
+  26: (level, lead) => scripted(level, lead, [
+    { run: 2550 }, { hit: 'a' }, { hop: 'a' }, { hit: 'b', want: false }, { hop: 'b' },
+    { hop: 'c' }, { hit: 'c' },
+    { run: 7150 }, { hit: 't' }, { hop: 't' }, { run: 9700 },
+  ]),
+  // Level twenty-seven: put g out, set f from behind and ride the fan; at
+  // the end put x out and set y from behind.
+  27: (level, lead) => scripted(level, lead, [
+    { run: 3150 }, { hit: 'g', want: false }, { hop: 'g' }, { hop: 'f' }, { hit: 'f' },
+    { run: 8350 }, { hit: 'x', want: false }, { hop: 'x' }, { hop: 'y' }, { hit: 'y' }, { run: 10300 },
+  ]),
+  // Level twenty-eight: the long timer, then the short one from behind;
+  // light p, put q out from behind for the bridge.
+  28: (level, lead) => scripted(level, lead, [
+    { run: 2900 }, { hit: 'a' }, { hop: 'a' }, { hop: 'b' }, { hit: 'b' },
+    { run: 7550 }, { hit: 'p' }, { hop: 'p' }, { hop: 'q' }, { hit: 'q' }, { run: 11300 },
+  ]),
 };
 
 // Level four's other way: shove the crate against the planks, back off at
@@ -1785,7 +1804,7 @@ const DELAYS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5];
 // Levels sixteen to twenty count hearts too: runner16 is meant to get
 // through them without a scratch, so a heart lost is a jump that suits the
 // level no longer.
-const COUNTS_HEARTS = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]);
+const COUNTS_HEARTS = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]);
 
 // Levels shown finishable by a person playing them, not by a route here.
 // Each entry is a deliberate, dated decision; a level only goes in this list

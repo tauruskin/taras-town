@@ -494,6 +494,7 @@ export const CONFIG = {
       1: 75, 2: 60, 3: 70, 4: 65, 5: 50, 6: 80, 7: 60, 8: 55, 9: 55, 10: 55,
       11: 60, 12: 40, 13: 30, 14: 30, 15: 70, 16: 30, 17: 30, 18: 40, 19: 30, 20: 35,
       21: 30, 22: 45, 23: 50, 24: 35, 25: 35,
+      26: 50, 27: 50, 28: 55,
     },
     // The running score during play, top-centre, clear of the hearts on the
     // left and the corner buttons on the right. Digits only.
