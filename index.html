@@ -20,8 +20,14 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
   <!-- All paths are relative (no leading slash) so the hub works from a
-       GitHub Pages sub-folder such as /taras-town/. -->
-  <link rel="stylesheet" href="css/hub.css">
+       GitHub Pages sub-folder such as /taras-town/.
+
+       The ?v= tag: GitHub Pages lets a phone keep a file for ten minutes, so
+       a pushed stylesheet could show up next to an older page or not at all.
+       Change the number whenever css/hub.css changes, and the phone has to
+       fetch the new one. sw.js precaches the plain path and also keeps a copy
+       of this tagged one the first time it loads, so offline still works. -->
+  <link rel="stylesheet" href="css/hub.css?v=3">
 </head>
 <body>
 

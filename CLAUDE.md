@@ -18,7 +18,12 @@ those are what Taras finds his game by; only the frame around them changed.
 One CSS variable, `--tile` in `css/hub.css`, sizes every tile. Four tiles fit
 across 568x320 and 740x280; a fifth needs that checked again. The same day
 the town game's on-screen name went back from «Місто пригод» to **Taras
-Town**, on the hub tile and on the game's own opening screen.
+Town**, on the hub tile and on the game's own opening screen. The stylesheet link
+in `index.html` carries a `?v=` number: bump it whenever `css/hub.css`
+changes, or phones can show the old styles for up to ten minutes. Never give
+a scenery class the same name as a tile's game class (`.town`, `.ball`,
+`.lumo`, `.fun`): the skyline was first called `.town` and pulled the Taras
+Town tile out of the row on top of Lumo's.
 
 There are **four games**, each living entirely in its own folder, sharing
 nothing but the hub:
