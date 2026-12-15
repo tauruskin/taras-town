@@ -364,6 +364,17 @@ is in its own README; these are the things to know before touching it.
   effects go through `level.fx` (shake, flash, dark), which only `main.js`
   draws. Routes for these levels are `scripted` steps with `{ fn }` helpers in
   `finish.mjs`; `offline/storm` tests each thing alone.
+- **Icicles, star orbs, geysers and themed weather (levels 31-34).** An
+  icicle is a hazard box (`level.icicleBox`), live in `updateIcicles` from
+  hanging to shaking, falling, shattering and growing back; its rock roof is
+  an ordinary box. An orb is not a collider: `level.touchOrb` reports a touch
+  and `player.js` sets `vy` to `-ORB.V`, and orbs in a row are spaced a throw
+  apart (about 315). A geyser is a fan on a clock: `fanTarget` lifts only
+  while `geyserState` is `'blow'`. A theme's sky, hills, clouds and ground
+  colours are `THEMES` in `main.js`; its moving weather (aurora, stars,
+  fireflies, snow, sparks) is `weather.js`, listed per theme in its `FX`.
+  The level screen has four rows of ten, room for forty levels; a forty-first
+  needs the grid in `style.css` rethought.
 - **A crate flips a shell by kicking the shell out from under it**, not by
   sliding the crate off. The shell is not a collider, so the crate lands on
   the floor through it; moving the shell through `physics.step` leaves the

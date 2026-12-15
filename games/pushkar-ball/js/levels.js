@@ -3019,6 +3019,445 @@ export const LEVELS = [
       { x: 2350, y: 760 },
     ],
   },
+  // Level thirty-one, the frozen road: as long as level twenty-nine, under
+  // falling snow and a ribbon of light in the sky. The new thing is icicles,
+  // hanging from rock roofs: roll under one and it shakes and drops, too late
+  // for a ball that keeps going, in time for one that stops. Three caves of
+  // them: the first on ice, the second behind a timer whose door shuts if the
+  // ball dawdles under the roof, the third high on a ledge the timer fan
+  // reaches. Between them: a gust over a gap (wait for the calm), crumbling
+  // planks, a gust behind over a wide gap (go with it), a belt against, a pad
+  // up to a toothed ledge and a last long stretch of ice in the wind.
+  {
+    id: 31,
+    theme: 'frost',
+    bounds: { w: 15600, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 15450, y: 760 },
+
+    ground: [
+      [[40, 760], [2300, 760]],
+      [[2500, 760], [5200, 760]],
+      [[5450, 760], [5900, 760]],
+      [[6500, 760], [9800, 760]],
+      [[10130, 760], [12900, 760]],
+      [[13100, 760], [15560, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 15560, y: 0, w: 40, h: 1080 },
+      // The rock roofs the icicles hang from: too low to jump under one.
+      { x: 2850, y: 360, w: 1150, h: 200 },
+      { x: 7050, y: 360, w: 600, h: 200 },
+      { x: 11100, y: 60, w: 900, h: 200 },
+      // The ledge the fan lifts the ball onto, with the third cave on it.
+      { x: 10720, y: 460, w: 1600, h: 300 },
+      { x: 13520, y: 560, w: 600, h: 200 },
+    ],
+
+    icicles: [
+      ...[2980, 3170, 3360, 3550, 3740, 3900].map((x) => ({ x, y: 560 })),
+      ...[7170, 7330, 7480, 7620].map((x) => ({ x, y: 560 })),
+      ...[11220, 11420, 11620, 11820].map((x) => ({ x, y: 260, floor: 460 })),
+    ],
+
+    belts: [
+      { x: 8400, y: 760, w: 500, speed: -160 },
+    ],
+
+    ice: [
+      { x: 1800, y: 760, w: 500 },
+      { x: 2850, y: 760, w: 1150 },
+      { x: 14400, y: 760, w: 800 },
+    ],
+
+    winds: [
+      // Against the ball over the first gap: 2s of gust every 4s.
+      { x: 5100, y: 760, w: 550, h: 400, dir: -1, period: 4, on: 2 },
+      // Behind it over the wide gap: only a jump with the gust gets across.
+      { x: 9500, y: 760, w: 760, h: 400, dir: 1, period: 4, on: 2, phase: 0.5 },
+      // Against it along the last ice: cross in the calm, or slide back.
+      { x: 14300, y: 760, w: 1000, h: 300, dir: -1, period: 5, on: 2 },
+    ],
+
+    portals: [],
+
+    pads: [
+      { x: 13300, y: 760, w: CONFIG.BOUNCE.W },
+    ],
+
+    breakables: [
+      { x: 4450, y: 560, w: 30, h: 200 },
+    ],
+
+    crumbles: [
+      { x: 5900, y: 760, w: 150 },
+      { x: 6050, y: 760, w: 150 },
+      { x: 6200, y: 760, w: 150 },
+      { x: 6350, y: 760, w: 150 },
+    ],
+
+    fans: [
+      { x: 10600, y: 760, w: 120, h: 440, needs: ['f'] },
+    ],
+
+    spikes: [
+      { x: 1450, y: 760, w: 90 },
+      { x: 13870, y: 560, w: 90 },
+    ],
+
+    senders: [
+      { id: 't', kind: 'timer', x: 6900, y: 760, face: 'left', time: 4 },
+      { id: 'f', kind: 'timer', x: 10350, y: 760, face: 'right', time: 4 },
+    ],
+
+    gates: [
+      { x: 7750, y: 560, w: 40, h: 200, needs: ['t'] },
+    ],
+
+    bridges: [],
+
+    platforms: [],
+
+    enemies: [
+      { kind: 'walker', x: 900, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 9200, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 12150, y: 460 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+      { kind: 'walker', x: 15050, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+    ],
+
+    checkpoints: [
+      { x: 4700, y: 760 },
+      { x: 8000, y: 760 },
+      { x: 10900, y: 460 },
+    ],
+  },
+  // Level thirty-two, the starry night: as long again, under a sky of
+  // twinkling stars, shooting stars and fireflies drifting over the hills.
+  // The new thing is star orbs, hung in rows over pits too wide for any
+  // jump: touch a lit one and it throws the ball up like a second jump, and
+  // goes dark for a moment. Jump at the edge and the row carries the ball
+  // across. Four rows: two orbs, three, two up onto a high block, and two at
+  // the end. Between them: portal rings through a wall and up to a ledge, a
+  // door that wants one toggle lit and one put out, a bridge that wants the
+  // same, rings over a pit, a belt against and walkers.
+  {
+    id: 32,
+    theme: 'night',
+    bounds: { w: 16000, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 15850, y: 760 },
+
+    ground: [
+      [[40, 760], [2000, 760]],
+      [[2200, 760], [3400, 760]],
+      [[4200, 760], [6400, 760]],
+      [[7500, 760], [9000, 760]],
+      [[9300, 760], [10400, 760]],
+      [[12350, 760], [13000, 760]],
+      [[13400, 760], [14600, 760]],
+      [[15400, 760], [15960, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 15960, y: 0, w: 40, h: 1080 },
+      // The wall only the first pair of portal rings gets through.
+      { x: 4500, y: 360, w: 40, h: 400 },
+      // The ledge the second pair of rings lifts the ball onto.
+      { x: 5140, y: 420, w: 260, h: 340 },
+      // The high block the third row of orbs reaches.
+      { x: 11100, y: 620, w: 1300, h: 140 },
+    ],
+
+    orbs: [
+      { x: 3560, y: 615 }, { x: 3875, y: 615 },
+      { x: 6560, y: 615 }, { x: 6875, y: 615 }, { x: 7185, y: 645 },
+      { x: 10560, y: 615 }, { x: 10875, y: 615 },
+      { x: 14760, y: 615 }, { x: 15075, y: 615 },
+    ],
+
+    belts: [
+      { x: 13900, y: 760, w: 500, speed: -160 },
+    ],
+
+    portals: [
+      { a: { x: 4400, y: 740 }, b: { x: 4650, y: 740 } },
+      { a: { x: 4950, y: 740 }, b: { x: 5200, y: 330 } },
+      { a: { x: 12930, y: 740 }, b: { x: 13480, y: 740 } },
+    ],
+
+    pads: [],
+
+    breakables: [],
+
+    crumbles: [],
+
+    fans: [],
+
+    spikes: [
+      { x: 1300, y: 760, w: 90 },
+      { x: 11700, y: 620, w: 90 },
+    ],
+
+    senders: [
+      { id: 'k', kind: 'toggle', x: 5340, y: 420, face: 'left' },
+      { id: 'm', kind: 'toggle', x: 5550, y: 760, face: 'right', on: true },
+      { id: 'p', kind: 'toggle', x: 8280, y: 760, face: 'left' },
+      { id: 'q', kind: 'toggle', x: 8600, y: 760, face: 'right', on: true },
+    ],
+
+    gates: [
+      { x: 5750, y: 560, w: 40, h: 200, needs: ['k', '!m'] },
+    ],
+
+    bridges: [
+      { x: 9000, y: 760, w: 300, dir: 1, needs: ['p', '!q'] },
+    ],
+
+    platforms: [],
+
+    enemies: [
+      { kind: 'walker', x: 800, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 2800, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 7950, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+      { kind: 'walker', x: 9900, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 12100, y: 620 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+    ],
+
+    checkpoints: [
+      { x: 5950, y: 760 },
+      { x: 9500, y: 760 },
+      { x: 13700, y: 760 },
+    ],
+  },
+  // Level thirty-three, the ember sunset: the longest yet, under an orange
+  // sky with sparks drifting up from the sand. The new thing is geysers:
+  // vents that bubble, then blow a column of hot air on a clock. Stand on
+  // one and wait, and it lifts the ball up a cliff; jump into a row of them
+  // over a pit just as they blow, and they carry the ball across. Geysers
+  // up the first cliff; a row over a deep pit; crumbling planks; a geyser up
+  // to a ledge where a toggle waits, and a door that wants it lit and the
+  // other put out; a row of star orbs; a staircase of two geysers, the
+  // second waiting on the first; and a last row over the deepest pit.
+  {
+    id: 33,
+    theme: 'ember',
+    bounds: { w: 17000, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 16850, y: 760 },
+
+    ground: [
+      [[40, 760], [4600, 760]],
+      [[5300, 760], [7000, 760]],
+      [[7600, 760], [10400, 760]],
+      [[11500, 760], [15300, 760]],
+      [[16000, 760], [16960, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 16960, y: 0, w: 40, h: 1080 },
+      // The cliff the first geyser lifts the ball up.
+      { x: 2800, y: 460, w: 1200, h: 300 },
+      // The ledge the second lifts it onto, where k waits.
+      { x: 8340, y: 420, w: 260, h: 340 },
+      // The geyser staircase: a step, then a higher one.
+      { x: 13300, y: 600, w: 520, h: 160 },
+      { x: 13820, y: 440, w: 900, h: 320 },
+    ],
+
+    geysers: [
+      // Up the first cliff.
+      { x: 2650, y: 760, w: 120, h: 440, period: 4, on: 2 },
+      // The row over the first pit, blowing together.
+      ...[4600, 4833, 5066].map((x) => ({ x, y: 1000, w: 234, h: 540, period: 4.5, on: 2.5 })),
+      // Up to k's ledge.
+      { x: 8200, y: 760, w: 120, h: 480, period: 4, on: 2, phase: 0.25 },
+      // The staircase: the second blows as the first goes calm.
+      { x: 13150, y: 760, w: 120, h: 340, period: 4, on: 2 },
+      { x: 13700, y: 600, w: 120, h: 340, period: 4, on: 2, phase: 0.5 },
+      // The row over the last pit.
+      ...[15300, 15533, 15766].map((x) => ({ x, y: 1000, w: 234, h: 540, period: 4.5, on: 2.5, phase: 0.3 })),
+    ],
+
+    orbs: [
+      { x: 10560, y: 615 }, { x: 10875, y: 615 }, { x: 11185, y: 645 },
+    ],
+
+    belts: [
+      { x: 400, y: 760, w: 400, speed: 200 },
+    ],
+
+    pads: [],
+
+    breakables: [
+      { x: 6300, y: 560, w: 30, h: 200 },
+    ],
+
+    crumbles: [
+      { x: 7000, y: 760, w: 150 },
+      { x: 7150, y: 760, w: 150 },
+      { x: 7300, y: 760, w: 150 },
+      { x: 7450, y: 760, w: 150 },
+    ],
+
+    fans: [],
+
+    spikes: [
+      { x: 1500, y: 760, w: 90 },
+      { x: 12500, y: 760, w: 90 },
+    ],
+
+    senders: [
+      { id: 'k', kind: 'toggle', x: 8540, y: 420, face: 'left' },
+      { id: 'm', kind: 'toggle', x: 8750, y: 760, face: 'right', on: true },
+    ],
+
+    gates: [
+      { x: 8950, y: 560, w: 40, h: 200, needs: ['k', '!m'] },
+    ],
+
+    bridges: [],
+
+    platforms: [],
+
+    enemies: [
+      { kind: 'walker', x: 1100, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 3500, y: 460 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 5900, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+      { kind: 'walker', x: 9800, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 12000, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 14400, y: 440 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+    ],
+
+    checkpoints: [
+      { x: 5600, y: 760 },
+      { x: 9150, y: 760 },
+      { x: 14050, y: 440 },
+    ],
+  },
+  // Level thirty-four, the polar night: the longest of all, under the
+  // night's stars with the aurora rippling over them and snow falling. It
+  // brings the three new things together with the old. An icicle cave on
+  // ice; a row of star orbs over a pit; a geyser up a cliff into a high cave
+  // of icicles; a gust behind over a wide gap; portal rings through a wall
+  // and up to a ledge, and a door that wants one toggle lit and one put out;
+  // a row of geysers over a deep pit; a timer whose door shuts on a ball
+  // that dawdles under the last icicles; and three orbs to the end.
+  {
+    id: 34,
+    theme: 'polar',
+    bounds: { w: 17500, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 17350, y: 760 },
+
+    ground: [
+      [[40, 760], [2300, 760]],
+      [[2500, 760], [5200, 760]],
+      [[6000, 760], [9000, 760]],
+      [[9330, 760], [12000, 760]],
+      [[12700, 760], [15500, 760]],
+      [[16600, 760], [17460, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 17460, y: 0, w: 40, h: 1080 },
+      // Rock roofs for the icicles: the first cave, the high one, the last.
+      { x: 2850, y: 360, w: 1150, h: 200 },
+      { x: 7050, y: 60, w: 600, h: 200 },
+      { x: 13250, y: 360, w: 600, h: 200 },
+      // The cliff the geyser lifts the ball up.
+      { x: 6800, y: 460, w: 1100, h: 300 },
+      // The wall only the first pair of portal rings gets through.
+      { x: 9600, y: 360, w: 40, h: 400 },
+      // The ledge the second pair of rings lifts the ball onto.
+      { x: 10240, y: 420, w: 260, h: 340 },
+    ],
+
+    icicles: [
+      ...[2980, 3170, 3360, 3550, 3740, 3900].map((x) => ({ x, y: 560 })),
+      ...[7170, 7350, 7530].map((x) => ({ x, y: 260, floor: 460 })),
+      ...[13370, 13530, 13680, 13820].map((x) => ({ x, y: 560 })),
+    ],
+
+    orbs: [
+      { x: 5360, y: 615 }, { x: 5675, y: 615 },
+      { x: 15660, y: 615 }, { x: 15975, y: 615 }, { x: 16285, y: 645 },
+    ],
+
+    geysers: [
+      // Up the cliff.
+      { x: 6650, y: 760, w: 120, h: 440, period: 4, on: 2 },
+      // The row over the deep pit, blowing together.
+      ...[12000, 12233, 12466].map((x) => ({ x, y: 1000, w: 234, h: 540, period: 4.5, on: 2.5 })),
+    ],
+
+    belts: [
+      { x: 14400, y: 760, w: 500, speed: -160 },
+    ],
+
+    ice: [
+      { x: 1800, y: 760, w: 500 },
+      { x: 2850, y: 760, w: 1150 },
+    ],
+
+    winds: [
+      // Behind the ball over the wide gap: only a jump with the gust gets across.
+      { x: 8700, y: 760, w: 760, h: 400, dir: 1, period: 4, on: 2, phase: 0.5 },
+    ],
+
+    portals: [
+      { a: { x: 9500, y: 740 }, b: { x: 9750, y: 740 } },
+      { a: { x: 10050, y: 740 }, b: { x: 10300, y: 330 } },
+    ],
+
+    pads: [],
+
+    breakables: [
+      { x: 4450, y: 560, w: 30, h: 200 },
+    ],
+
+    crumbles: [],
+
+    fans: [],
+
+    spikes: [
+      { x: 1450, y: 760, w: 90 },
+      { x: 14100, y: 760, w: 90 },
+    ],
+
+    senders: [
+      { id: 'k', kind: 'toggle', x: 10440, y: 420, face: 'left' },
+      { id: 'm', kind: 'toggle', x: 10650, y: 760, face: 'right', on: true },
+      { id: 't', kind: 'timer', x: 13100, y: 760, face: 'left', time: 4 },
+    ],
+
+    gates: [
+      { x: 10850, y: 560, w: 40, h: 200, needs: ['k', '!m'] },
+      { x: 13950, y: 560, w: 40, h: 200, needs: ['t'] },
+    ],
+
+    bridges: [],
+
+    platforms: [],
+
+    enemies: [
+      { kind: 'walker', x: 900, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 6400, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+      { kind: 'walker', x: 11500, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 15100, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+      { kind: 'walker', x: 17000, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+    ],
+
+    checkpoints: [
+      { x: 6150, y: 760 },
+      { x: 11050, y: 760 },
+      { x: 14300, y: 760 },
+    ],
+  },
 ];
 
 /**
@@ -3575,6 +4014,18 @@ class Level {
       period: d.period, on: d.on, phase: d.phase || 0,
     }));
     this.portals = (data.portals || []).map((d, i) => ({ a: { ...d.a }, b: { ...d.b }, colour: d.colour || ['PORTAL_A', 'PORTAL_B', 'PORTAL_C'][i % 3] }));
+    // Icicles, star orbs and geysers (levels thirty-one to thirty-three).
+    // None is a collider: an icicle is a hazard (hazardKnockDir), an orb a
+    // touch (touchOrb), a geyser a column of air on a clock (fanTarget).
+    // An icicle hangs with its root at `y`; `floor` is where it shatters.
+    this.icicles = (data.icicles || []).map((d) => ({
+      x: d.x, root: d.y, len: d.len || CONFIG.ICICLE.LEN, floor: d.floor ?? 760,
+      y: d.y, vy: 0, state: 'hang', t: 0, grow: 1,
+    }));
+    this.orbs = (data.orbs || []).map((d) => ({ x: d.x, y: d.y, out: 0 }));
+    this.geysers = (data.geysers || []).map((d) => ({
+      x: d.x, y: d.y, w: d.w, h: d.h, period: d.period, on: d.on, phase: d.phase || 0,
+    }));
 
     // Pads above must stay ordered before this loop (see the comment there)
     // — moving them after it would silently un-launch any pad flush with
@@ -3723,6 +4174,8 @@ class Level {
     // A plank shakes once the ball has stood on it (last step's `platform`,
     // the same one-step lag every rider already lives with), then drops.
     for (const c of this.crumbles) c.update(dt, this.ball);
+    this.updateIcicles(dt);
+    for (const o of this.orbs) o.out = Math.max(0, o.out - dt);
     for (const p of this.pads) p.squashT = Math.max(0, p.squashT - dt);
     for (const b of this.breakables) b.wobbleT = Math.max(0, b.wobbleT - dt);
     // Wiring. Every presser is a box. Crates are this step's — they were
@@ -3852,9 +4305,77 @@ class Level {
     this.fx.flash = 0;
   }
 
-  /** Every crumbling plank back in place and whole. Called on every respawn. */
+  /**
+   * Every crumbling plank back in place and whole, and every icicle and star
+   * orb back too. Called on every respawn.
+   */
   resetCrumbles() {
     for (const c of this.crumbles) c.reset();
+    for (const ic of this.icicles) Object.assign(ic, { y: ic.root, vy: 0, state: 'hang', t: 0, grow: 1 });
+    for (const o of this.orbs) o.out = 0;
+  }
+
+  /**
+   * Icicles: hang until the ball comes within TRIGGER underneath, shake for
+   * SHAKE, fall, shatter on the floor, and grow back BACK seconds later once
+   * the ball has gone. On a level time clock only through the ball, so the
+   * same run meets the same icicles.
+   */
+  updateIcicles(dt) {
+    const K = CONFIG.ICICLE;
+    const ball = this.ball;
+    for (const ic of this.icicles) {
+      const near = ball && Math.abs(ball.x - ic.x) < K.TRIGGER && ball.y > ic.root;
+      if (ic.state === 'hang') {
+        if (ic.grow < 1) ic.grow = Math.min(1, ic.grow + dt / K.GROW);
+        else if (near) { ic.state = 'shake'; ic.t = 0; }
+      } else if (ic.state === 'shake') {
+        ic.t += dt;
+        if (ic.t >= K.SHAKE) { ic.state = 'fall'; ic.vy = 0; }
+      } else if (ic.state === 'fall') {
+        ic.vy += K.GRAVITY * dt;
+        ic.y += ic.vy * dt;
+        if (ic.y + ic.len >= ic.floor) {
+          ic.state = 'gone'; ic.t = 0;
+          this.shatter(ic.x, ic.floor - 8, { fill: 'ICICLE', edge: 'ICICLE_EDGE' });
+        }
+      } else if (ic.state === 'gone') {
+        ic.t += dt;
+        if (ic.t >= K.BACK && !near) Object.assign(ic, { state: 'hang', y: ic.root, vy: 0, grow: 0 });
+      }
+    }
+  }
+
+  /** The hazard box of an icicle that can hurt (hanging grown, shaking or falling), or null. */
+  icicleBox(ic) {
+    if (ic.state === 'gone' || ic.grow < 1) return null;
+    const W = CONFIG.ICICLE.W;
+    return { x: ic.x - W / 2 + 4, y: ic.y, w: W - 8, h: ic.len - 4 };
+  }
+
+  /**
+   * Has this ball touched a lit star orb? If so the orb goes out, throws its
+   * sparkles, and this answers true: player.js then throws the ball upward.
+   */
+  touchOrb(ball) {
+    const O = CONFIG.ORB;
+    for (const o of this.orbs) {
+      if (o.out > 0) continue;
+      if ((ball.x - o.x) ** 2 + (ball.y - o.y) ** 2 > O.TAKE ** 2) continue;
+      o.out = O.BACK;
+      this.shatter(o.x, o.y, { fill: 'ORB_SPARK', edge: 'ORB_EDGE' }, O.SPARKS);
+      return true;
+    }
+    return false;
+  }
+
+  /** A ring of pieces flying apart, as a pop is: an icicle's, an orb's sparkles. */
+  shatter(x, y, shade, count = CONFIG.ENEMY.POP.COUNT) {
+    const P = CONFIG.ENEMY.POP;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      this.particles.push({ x, y, vx: Math.cos(a) * P.SPEED, vy: Math.sin(a) * P.SPEED, angle: a, life: P.LIFE, shade });
+    }
   }
 
   /**
@@ -3871,6 +4392,15 @@ class Level {
       const top = f.y - f.h;
       if (body.y < top || body.y > f.y) continue;
       return -F.UP * Math.min(1, (body.y - top) / F.FADE);
+    }
+    // A geyser is a fan that runs on a clock, and harder.
+    const G = CONFIG.GEYSER;
+    for (const g of this.geysers) {
+      if (body.x < g.x || body.x > g.x + g.w) continue;
+      const top = g.y - g.h;
+      if (body.y < top || body.y > g.y) continue;
+      if (geyserState(g, this.time, CONFIG) !== 'blow') continue;
+      return -G.UP * Math.min(1, (body.y - top) / G.FADE);
     }
     return null;
   }
@@ -4020,6 +4550,11 @@ class Level {
     if (e) return body.x >= e.x ? 1 : -1;
     const p = projectileHit(body, this.enemies, this.time);
     if (p) return body.x >= p.x ? 1 : -1;
+    // Icicles, hanging or falling.
+    for (const ic of this.icicles) {
+      const box = this.icicleBox(ic);
+      if (box && circleHitsBox(body.x, body.y, body.r, box)) return body.x >= ic.x ? 1 : -1;
+    }
     // The boss's falling stones and shockwaves, which outlive its crash.
     if (this.boss) {
       const h = this.boss.hurtsAt(body);
@@ -4128,6 +4663,16 @@ export function windState(w, t, cfg) {
   if (into < w.on) return 'blow';
   if (into > w.period - cfg.WIND.WARN) return 'warn';
   return 'calm';
+}
+
+/**
+ * What a geyser is doing at level time `t`: 'blow' while it erupts, 'warn'
+ * while it bubbles beforehand, 'calm' otherwise. The same clock as wind,
+ * with the geyser's own warning.
+ */
+export function geyserState(g, t, cfg) {
+  const s = windState(g, t, { WIND: { WARN: cfg.GEYSER.WARN } });
+  return s;
 }
 
 /** Is a boss gate open: 'fight' while the boss is not fighting, 'won' once it is beaten. */

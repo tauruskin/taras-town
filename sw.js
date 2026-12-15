@@ -106,6 +106,7 @@ const PRECACHE = [
   './games/pushkar-ball/js/circuits.js',
   './games/pushkar-ball/js/flow.js',
   './games/pushkar-ball/js/save.js',
+  './games/pushkar-ball/js/weather.js',
 
   // Lumo. Two files and nothing else: every shape is drawn and every sound
   // synthesised, and it uses the fonts already on the phone, so it opens

@@ -21,7 +21,8 @@ import { loadProgress, saveProgress, markWon, loadBest, saveBest, recordBest } f
 import { drawSpikes } from './hazards.js';
 import { drawEnemies } from './enemies.js';
 import { drawWires, drawSenders, drawReceivers } from './circuits.js';
-import { windState } from './levels.js';
+import { windState, geyserState } from './levels.js';
+import { drawSkyBack, drawWorldFx, drawSkyFront } from './weather.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -288,6 +289,8 @@ function draw() {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, cssW, cssH);
 
+  const view = { w: cssW, h: cssH, camX: camera.x * scale, worldX: camera.x, worldW: viewW };
+  drawSkyBack(ctx, view, level, CONFIG);
   drawSun();
   drawClouds();
   drawParallax();
@@ -322,6 +325,7 @@ function draw() {
   drawFans();
   drawWind();
   drawPortals();
+  drawGeysers();
   drawWalls();
   drawCrates();
   drawBreakables();
@@ -330,6 +334,9 @@ function draw() {
   drawSenders(ctx, level, CONFIG);
   drawSpikes(ctx, level.spikes, CONFIG);
   drawEnemies(ctx, level.enemies, level.time, CONFIG, level);
+  drawIcicles();
+  drawOrbs();
+  drawWorldFx(ctx, view, level, CONFIG);
   drawParticles();
   drawPlatforms();
   drawPads();
@@ -340,6 +347,8 @@ function draw() {
   drawBall();
 
   ctx.restore();
+
+  drawSkyFront(ctx, view, level, CONFIG);
 
   // A bright flash when the boss is hit or beaten (level.fx.flash).
   if (level.fx.flash > 0) {
@@ -443,7 +452,7 @@ function drawClouds() {
   const spacing = cssW / CL.COUNT + CL.SIZE * 2;
   const total = spacing * CL.COUNT;
   const shift = camera.x * CL.FACTOR * scale;
-  ctx.fillStyle = C.CLOUD;
+  ctx.fillStyle = tint('CLOUD');
   for (let i = 0; i < CL.COUNT; i++) {
     const raw = i * spacing - shift;
     const x = ((raw % total) + total) % total - CL.SIZE;
@@ -575,7 +584,7 @@ function drawGround() {
   const C = CONFIG.COLOURS;
   for (const line of level.data.ground || []) {
     groundFillPath(line);
-    ctx.fillStyle = C.GROUND;
+    ctx.fillStyle = tint('GROUND');
     ctx.fill();
 
     drawGroundDetail(line);
@@ -584,7 +593,7 @@ function drawGround() {
     ctx.beginPath();
     ctx.moveTo(line[0][0], line[0][1]);
     for (const [x, y] of line.slice(1)) ctx.lineTo(x, y);
-    ctx.strokeStyle = C.GROUND_EDGE;
+    ctx.strokeStyle = tint('GROUND_EDGE');
     ctx.lineWidth = 7;
     ctx.lineJoin = 'round';
     ctx.stroke();
@@ -684,7 +693,15 @@ function drawCrates() {
 const DUSK = { SKY_TOP: 'DUSK_TOP', SKY_LOW: 'DUSK_LOW', SUN: 'DUSK_SUN', HILL_FARTHEST: 'DUSK_HILL_FARTHEST', HILL_FAR: 'DUSK_HILL_FAR', HILL_NEAR: 'DUSK_HILL_NEAR' };
 // `theme: 'storm'` (level thirty): a stormy violet sky, a pale moon and dark hills.
 const STORM = { SKY_TOP: 'STORM_TOP', SKY_LOW: 'STORM_LOW', SUN: 'STORM_SUN', HILL_FARTHEST: 'STORM_HILL_FARTHEST', HILL_FAR: 'STORM_HILL_FAR', HILL_NEAR: 'STORM_HILL_NEAR' };
-const THEMES = { dusk: DUSK, storm: STORM };
+// Levels thirty-one to thirty-three: a frost with snow on the ground, a
+// night under a moon over dark grass, and an ember sunset over sandy rock. Their weather is
+// weather.js's.
+const FROST = { SKY_TOP: 'FROST_TOP', SKY_LOW: 'FROST_LOW', SUN: 'FROST_SUN', HILL_FARTHEST: 'FROST_HILL_FARTHEST', HILL_FAR: 'FROST_HILL_FAR', HILL_NEAR: 'FROST_HILL_NEAR', GROUND: 'FROST_GROUND', GROUND_EDGE: 'FROST_GROUND_EDGE' };
+const NIGHT = { SKY_TOP: 'NIGHT_TOP', SKY_LOW: 'NIGHT_LOW', SUN: 'NIGHT_SUN', HILL_FARTHEST: 'NIGHT_HILL_FARTHEST', HILL_FAR: 'NIGHT_HILL_FAR', HILL_NEAR: 'NIGHT_HILL_NEAR', CLOUD: 'NIGHT_CLOUD', GROUND: 'NIGHT_GROUND', GROUND_EDGE: 'NIGHT_GROUND_EDGE' };
+const EMBER = { SKY_TOP: 'EMBER_TOP', SKY_LOW: 'EMBER_LOW', SUN: 'EMBER_SUN', HILL_FARTHEST: 'EMBER_HILL_FARTHEST', HILL_FAR: 'EMBER_HILL_FAR', HILL_NEAR: 'EMBER_HILL_NEAR', GROUND: 'EMBER_GROUND', GROUND_EDGE: 'EMBER_GROUND_EDGE', CLOUD: 'EMBER_CLOUD' };
+// Level thirty-four's polar night: the night's sky over the frost's snow.
+const POLAR = { ...NIGHT, GROUND: 'FROST_GROUND', GROUND_EDGE: 'FROST_GROUND_EDGE' };
+const THEMES = { dusk: DUSK, storm: STORM, frost: FROST, night: NIGHT, ember: EMBER, polar: POLAR };
 function tint(key) {
   const C = CONFIG.COLOURS;
   const map = level && THEMES[level.theme];
@@ -944,6 +961,135 @@ function drawPortals() {
       ctx.arc(ring.x + Math.cos(o) * (P.R + 10), ring.y + Math.sin(o) * (P.R + 10), 5, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+}
+
+/**
+ * Geysers: a dark vent in the ground. While it bubbles (its warning) a few
+ * bubbles rise and burst at the vent; while it erupts a pale column of
+ * water stands up to its height, with spray flying up through it.
+ */
+function drawGeysers() {
+  const C = CONFIG.COLOURS;
+  const G = CONFIG.GEYSER;
+  for (const g of level.geysers) {
+    const state = geyserState(g, level.time, CONFIG);
+    if (state === 'blow') {
+      const top = g.y - g.h;
+      const wob = Math.sin(level.time * 9) * 4;
+      const col = ctx.createLinearGradient(0, g.y, 0, top);
+      col.addColorStop(0, C.GEYSER);
+      col.addColorStop(1, 'rgba(200, 240, 255, 0.15)');
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(g.x + 6, g.y);
+      ctx.quadraticCurveTo(g.x - 4 + wob, (g.y + top) / 2, g.x + 4, top + 10);
+      ctx.quadraticCurveTo(g.x + g.w / 2, top - 18 + wob, g.x + g.w - 4, top + 10);
+      ctx.quadraticCurveTo(g.x + g.w + 4 - wob, (g.y + top) / 2, g.x + g.w - 6, g.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = C.ICE_SHINE;
+      for (let i = 0; i < G.DROPS; i++) {
+        const off = ((level.time * 620 + i * 0.37 * g.h) % g.h + g.h) % g.h;
+        const x = g.x + g.w * (0.15 + 0.7 * ((i * 0.618) % 1)) + Math.sin(level.time * 6 + i) * 6;
+        ctx.globalAlpha = 1 - off / g.h;
+        ctx.beginPath();
+        ctx.arc(x, g.y - off, 3 + (i % 3), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    } else if (state === 'warn') {
+      ctx.strokeStyle = C.GEYSER_EDGE;
+      ctx.fillStyle = C.GEYSER;
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 4; i++) {
+        const k = ((level.time * 1.8 + i * 0.25) % 1);
+        const x = g.x + g.w * (0.2 + 0.2 * i);
+        ctx.beginPath();
+        ctx.arc(x, g.y - 6 - k * 40, 4 + k * 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    // The vent itself, always.
+    ctx.fillStyle = C.GEYSER_VENT;
+    ctx.fillRect(g.x, g.y - 5, g.w, 12);
+    ctx.strokeStyle = C.GEYSER_EDGE;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(g.x, g.y - 5, g.w, 12);
+  }
+}
+
+/**
+ * Icicles: a long pale spike under a rock ceiling, shaking before it drops
+ * and growing back from the root after it has shattered.
+ */
+function drawIcicles() {
+  const C = CONFIG.COLOURS;
+  const K = CONFIG.ICICLE;
+  for (const ic of level.icicles) {
+    if (ic.state === 'gone') continue;
+    const shake = ic.state === 'shake' ? Math.sin(level.time * 70) * 3 : 0;
+    const len = ic.len * ic.grow;
+    const x = ic.x + shake, y = ic.y;
+    ctx.fillStyle = C.ICICLE;
+    ctx.strokeStyle = C.ICICLE_EDGE;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - K.W / 2, y);
+    ctx.lineTo(x + K.W / 2, y);
+    ctx.lineTo(x + 3, y + len * 0.7);
+    ctx.lineTo(x, y + len);
+    ctx.lineTo(x - 3, y + len * 0.7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = C.ICICLE_SHINE;
+    ctx.beginPath();
+    ctx.moveTo(x - K.W / 4, y + 4);
+    ctx.lineTo(x - 2, y + len * 0.6);
+    ctx.stroke();
+  }
+}
+
+/**
+ * Star orbs: a glowing pale-gold ball with a star in it, pulsing; dark and
+ * small while it is out.
+ */
+function drawOrbs() {
+  const C = CONFIG.COLOURS;
+  const O = CONFIG.ORB;
+  for (const o of level.orbs) {
+    const lit = o.out <= 0;
+    const pulse = lit ? 1 + Math.sin(level.time * 5 + o.x) * 0.08 : 0.5;
+    const r = O.R * pulse;
+    if (lit) {
+      ctx.fillStyle = C.ORB_GLOW;
+      ctx.beginPath();
+      ctx.arc(o.x, o.y, r * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = lit ? 1 : 0.35;
+    ctx.fillStyle = C.ORB;
+    ctx.strokeStyle = C.ORB_EDGE;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // A five-pointed star inside, turning slowly.
+    ctx.fillStyle = C.ORB_EDGE;
+    ctx.beginPath();
+    const turn = level.time * 1.5;
+    for (let i = 0; i < 10; i++) {
+      const a = turn + (i * Math.PI) / 5 - Math.PI / 2;
+      const rr = i % 2 ? r * 0.25 : r * 0.6;
+      const px = o.x + Math.cos(a) * rr, py = o.y + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
   }
 }
 

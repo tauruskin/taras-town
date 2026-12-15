@@ -91,16 +91,16 @@ button svg { width: 60%; height: 60%; fill: #fff; }
 }
 .hub-link svg { width: 68%; height: 68%; }
 
-/* Level select. Ten tiles to a row, three rows: room for thirty levels.
+/* Level select. Ten tiles to a row, four rows: room for forty levels.
    The tile is sized against the screen HEIGHT and WIDTH both, whichever is
-   smaller. At 740x280 a tile is 19vh = 53px, so three rows and two gaps are
-   176px, starting 52px down, and the grid is 605px wide, starting 67px in:
-   clear of the hub button in the corner. At 568x320 a tile is 8vw = 45px, so
-   the grid is 540px wide and does reach under the hub button's column, but
-   three rows are 154px tall and start 83px down, below the button's 54px.
-   A thirty-first level needs this rethought. */
+   smaller. At 740x280 a tile is the 42px floor, so four rows and three gaps
+   are 193px, starting 43px down, and the grid is 496px wide, starting 122px
+   in: well clear of the hub button in the corner. At 568x320 a tile is
+   8vw = 45px, so the grid is 541px wide and does reach under the hub
+   button's column, but four rows are 211px tall and start 55px down, just
+   below the button's 54px. A forty-first level needs this rethought. */
 #level-grid {
-  --tile: clamp(44px, min(19vh, 8vw), 110px);
+  --tile: clamp(42px, min(15vh, 8vw), 110px);
   display: grid;
   grid-template-columns: repeat(10, var(--tile));
   gap: clamp(8px, 3vh, 18px);

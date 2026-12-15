@@ -428,6 +428,42 @@ export const CONFIG = {
     SPIN: 2.4,        // turns per second of the drawn swirl
   },
 
+  // Icicles (level thirty-one on): hang from a rock ceiling, shake when the
+  // ball comes under them, then drop. Rolling on through at speed is past
+  // before one lands; stopping under one is a heart. A dropped icicle grows
+  // back after BACK seconds, once the ball has gone.
+  ICICLE: {
+    W: 26,            // px across the root
+    LEN: 64,          // px root to tip, unless the level says
+    TRIGGER: 120,     // px either side that sets one shaking
+    SHAKE: 0.35,      // s it shakes before it lets go
+    GRAVITY: 2200,    // px/s^2 it falls at
+    BACK: 2.5,        // s before a dropped one grows back
+    GROW: 0.6,        // s it takes to grow back
+  },
+
+  // Star orbs (level thirty-two on): a glowing orb in the air. Touch it and
+  // it throws the ball upward like a jump, and goes out for BACK seconds.
+  // A row of them carries the ball over a pit no jump could cross.
+  ORB: {
+    R: 22,            // drawn radius
+    TAKE: 34,         // px from its centre that the ball's centre touches it
+    V: 820,           // px/s upward it gives the ball
+    BACK: 1.6,        // s before it lights again
+    SPARKS: 8,        // sparkles thrown when one is used
+  },
+
+  // Geysers (level thirty-three on): a vent in the ground that bubbles, then
+  // erupts on a clock, like a gust of wind but upward. While it erupts it
+  // lifts the ball like a fan, higher, and hard; when it stops the ball
+  // falls. Ride one up onto a ledge, or wait for it to stop to roll over.
+  GEYSER: {
+    UP: 700,          // px/s rise speed the column wants
+    FADE: 70,         // px at the top over which that eases to nothing
+    WARN: 0.9,        // s of bubbling before it erupts
+    DROPS: 14,        // drawn spray drops in the column
+  },
+
   // The boss of level thirty: a big horned beast that charges like a
   // charger, wears a crown of lamps, and can only be stomped while it is
   // dazed AND every lamp on its crown is lit. Three phases, one per stomp;
@@ -567,6 +603,7 @@ export const CONFIG = {
       11: 60, 12: 40, 13: 30, 14: 30, 15: 70, 16: 30, 17: 30, 18: 40, 19: 30, 20: 35,
       21: 30, 22: 45, 23: 50, 24: 35, 25: 35,
       26: 50, 27: 50, 28: 55, 29: 70, 30: 100,
+      31: 80, 32: 65, 33: 90, 34: 85,
     },
     // The running score during play, top-centre, clear of the hearts on the
     // left and the corner buttons on the right. Digits only.
@@ -1142,6 +1179,56 @@ export const CONFIG = {
     STORM_HILL_FARTHEST: '#3D3770',
     STORM_HILL_FAR: '#35505E',
     STORM_HILL_NEAR: '#2F5A49',
+    // Icicles, star orbs and geysers (levels thirty-one to thirty-three).
+    ICICLE: '#DDF3FF',
+    ICICLE_EDGE: '#7FB6D6',
+    ICICLE_SHINE: 'rgba(255, 255, 255, 0.95)',
+    ROCK_ROOF: '#6F7C8C',      // the rock ceiling icicles hang from
+    ROCK_ROOF_EDGE: '#465261',
+    ORB: '#FFF3A8',
+    ORB_EDGE: '#E8B923',
+    ORB_GLOW: 'rgba(255, 236, 140, 0.35)',
+    ORB_SPARK: '#FFF7CF',
+    GEYSER: 'rgba(200, 240, 255, 0.75)',
+    GEYSER_EDGE: '#5E8FA8',
+    GEYSER_VENT: '#4A5560',
+    // Three skies, one per level (`theme`): frost (31), night (32), ember (33).
+    // Every colour checked against IS_BALL: none is red minus blue over 60
+    // with green barely above blue. The ember ones are yellow-orange, with
+    // green well above blue, for that reason.
+    FROST_TOP: '#7FA7D9',
+    FROST_LOW: '#DCEBF7',
+    FROST_SUN: '#FFFFFF',
+    FROST_HILL_FARTHEST: '#B9CBE3',
+    FROST_HILL_FAR: '#9DB7D4',
+    FROST_HILL_NEAR: '#E4EEF7',
+    FROST_GROUND: '#EEF5FB',
+    FROST_GROUND_EDGE: '#A9C6DD',
+    SNOW: 'rgba(255, 255, 255, 0.9)',
+    AURORA_A: 'rgba(110, 240, 190, 0.30)',
+    AURORA_B: 'rgba(150, 130, 255, 0.25)',
+    NIGHT_TOP: '#0A1230',
+    NIGHT_LOW: '#22346B',
+    NIGHT_SUN: '#F4F1DC',    // a moon
+    NIGHT_HILL_FARTHEST: '#1C2A55',
+    NIGHT_HILL_FAR: '#1A3A4A',
+    NIGHT_HILL_NEAR: '#1F4A3A',
+    STAR: '#FFFFFF',
+    NIGHT_CLOUD: '#33477A',
+    NIGHT_GROUND: '#3E7A52',
+    NIGHT_GROUND_EDGE: '#2A5638',
+    EMBER_CLOUD: '#E9C2A6',
+    FIREFLY: 'rgba(220, 255, 140, 0.95)',
+    FIREFLY_GLOW: 'rgba(220, 255, 140, 0.25)',
+    EMBER_TOP: '#3B1F5C',
+    EMBER_LOW: '#F2A65A',
+    EMBER_SUN: '#FFD27A',
+    EMBER_HILL_FARTHEST: '#6B3F6E',
+    EMBER_HILL_FAR: '#4E3352',
+    EMBER_HILL_NEAR: '#2E2A3E',
+    EMBER_GROUND: '#D9A35E',
+    EMBER_GROUND_EDGE: '#9C6E3A',
+    SPARK: 'rgba(255, 214, 120, 0.9)',
     DIM: '#0B1E2A',      // what the screen dims towards during a deflate
     // The results panel. Every one of these was checked by hand against
     // IS_BALL in tests/browser/_helpers.mjs, which calls a pixel the ball when

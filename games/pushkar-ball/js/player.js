@@ -316,6 +316,15 @@ export class Ball {
     this.platform = platform;
     this.coyote = grounded ? C.COYOTE : Math.max(0, this.coyote - dt);
 
+    // --- star orb ------------------------------------------------------------
+    // Touching a lit one throws the ball up like a jump, from wherever it is:
+    // a row of them carries it over a pit no single jump could cross.
+    if (level.touchOrb && level.touchOrb(this)) {
+      this.vy = -C.ORB.V;
+      this.grounded = false;
+      this.coyote = 0;
+    }
+
     // --- bounce pad ---------------------------------------------------------
     //
     // Landing on a pad launches immediately, with no jump button needed and

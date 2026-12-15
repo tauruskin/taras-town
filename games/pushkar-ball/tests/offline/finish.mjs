@@ -29,7 +29,7 @@
 const { CONFIG } = await import('../../js/config.js');
 const { Ball } = await import('../../js/player.js');
 const { parFor } = await import('../../js/flow.js');
-const { LEVELS, loadLevel, windState } = await import('../../js/levels.js');
+const { LEVELS, loadLevel, windState, geyserState } = await import('../../js/levels.js');
 const { spikeHeight } = await import('../../js/hazards.js');
 
 let failures = 0;
@@ -1342,6 +1342,12 @@ const fanUp = (x, top) => (level, ball, mem, DONE, steer) => {
   return steer(ball, x);
 };
 const stonesGone = (b) => b.stones.length === 0;
+// geyserFrom(gi): a geyser that has only just begun to blow (level
+// thirty-three's rows over the pits: go the moment they blow).
+const geyserFrom = (gi) => (level) => {
+  const g = level.geysers[gi];
+  return geyserState(g, level.time, CONFIG) === 'blow' && geyserState(g, level.time - 0.1, CONFIG) !== 'blow';
+};
 
 const ROUTES = {
   // Level one: run, then stop at the last gap, wait for the platform, ride it
@@ -1813,6 +1819,47 @@ const ROUTES = {
     { fn: stand(4320, 690) }, { fn: stand(4440, 600) }, { fn: leapOver(4600) },
     { run: 4800 },
   ]),
+  // Level thirty-one: keep rolling under the icicles; wait out the gust
+  // over the first gap; fill the timer and get through its door before it
+  // shuts; go with the gust behind over the wide gap; the timer fan up to
+  // the high cave; cross the last ice in a calm.
+  31: (level, lead) => scripted(level, lead, [
+    { run: 4900 }, { to: 5000 }, { wait: calmFor(0, 1.6), at: 5000 },
+    { run: 6700 }, { hit: 't' }, { hop: 't' },
+    { run: 9400 }, { to: 9500 }, { wait: gustFrom(1), at: 9500 },
+    { run: 10250 }, { hop: 'f' }, { hit: 'f' },
+    { run: 14150 }, { to: 14200 }, { wait: calmFor(2, 2.9), at: 14200 },
+  ]),
+  // Level thirty-two: the orb rows carry a ball that jumps at the edge;
+  // through the wall by the rings, up to light k on the ledge, put m out for
+  // the door; light p and put q out for the bridge.
+  32: (level, lead) => scripted(level, lead, [
+    { run: 5250 }, { hit: 'k' }, { hop: 'k' }, { hit: 'm', want: false },
+    { run: 8150 }, { hit: 'p' }, { hop: 'p' }, { hop: 'q' }, { hit: 'q' },
+  ]),
+  // Level thirty-three: ride the geyser up the cliff; wait at the first pit
+  // for its row to blow, then go; the geyser up to light k, put m out for
+  // the door; the orbs carry a ball that jumps at the edge; the staircase,
+  // one geyser after the other; the last row, the moment it blows.
+  33: (level, lead) => scripted(level, lead, [
+    { run: 2500 }, { fn: fanUp(2710, 460), at: 2710 },
+    { run: 4350 }, { to: 4450 }, { wait: geyserFrom(1), at: 4450 },
+    { run: 8050 }, { fn: fanUp(8260, 420), at: 8260 },
+    { hit: 'k' }, { hop: 'k' }, { hit: 'm', want: false },
+    { run: 12950 }, { fn: fanUp(13210, 600), at: 13210 }, { fn: fanUp(13760, 440), at: 13760 },
+    { run: 15000 }, { to: 15150 }, { wait: geyserFrom(7), at: 15150 },
+  ]),
+  // Level thirty-four: keep rolling under the icicles; the orbs; the geyser
+  // up the cliff; go with the gust over the wide gap; through the wall by
+  // the rings, light k, put m out; wait for the geyser row to blow; fill
+  // the timer and get under the last icicles and through its door in time.
+  34: (level, lead) => scripted(level, lead, [
+    { run: 6500 }, { fn: fanUp(6710, 460), at: 6710 },
+    { run: 8600 }, { to: 8650 }, { wait: gustFrom(0), at: 8650 },
+    { run: 10350 }, { hit: 'k' }, { hop: 'k' }, { hit: 'm', want: false },
+    { run: 11750 }, { to: 11850 }, { wait: geyserFrom(1), at: 11850 },
+    { run: 12900 }, { hit: 't' }, { hop: 't' },
+  ]),
   28: (level, lead) => scripted(level, lead, [
     { run: 2900 }, { hit: 'a' }, { hop: 'a' }, { hop: 'b' }, { hit: 'b' },
     { run: 7550 }, { hit: 'p' }, { hop: 'p' }, { hop: 'q' }, { hit: 'q' }, { run: 11300 },
@@ -1902,7 +1949,7 @@ const DELAYS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5];
 // Levels sixteen to twenty count hearts too: runner16 is meant to get
 // through them without a scratch, so a heart lost is a jump that suits the
 // level no longer.
-const COUNTS_HEARTS = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
+const COUNTS_HEARTS = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]);
 
 // Levels shown finishable by a person playing them, not by a route here.
 // Each entry is a deliberate, dated decision; a level only goes in this list

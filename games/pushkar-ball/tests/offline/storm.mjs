@@ -1,6 +1,7 @@
-// The objects added with levels twenty-nine and thirty: ice, gusts of wind,
-// portals and the boss. Each on a small level of its own, so a test says what
-// the object does, not what one level happens to need.
+// The objects added with levels twenty-nine to thirty-three: ice, gusts of
+// wind, portals, the boss, icicles, star orbs and geysers. Each on a small
+// level of its own, so a test says what the object does, not what one level
+// happens to need.
 const { CONFIG } = await import('../../js/config.js');
 const { Ball } = await import('../../js/player.js');
 const { loadLevel, windState } = await import('../../js/levels.js');
@@ -146,6 +147,99 @@ console.log('\n4. the boss');
   console.log(`   after walking in: boss ${level.boss.state}, door ${back.openT.toFixed(2)} open`);
   if (!level.boss.fighting) fail(`walking past its wake line left the boss ${level.boss.state}`);
   if (back.openT > 0.01) fail('the door behind the ball stayed open during the fight');
+}
+
+// --- 5. icicles: rolling under at speed is past; stopping under is a heart --
+console.log('\n5. icicles');
+{
+  const K = CONFIG.ICICLE;
+  const cave = () => world({
+    boxes: [{ x: 1000, y: 460, w: 1200, h: 100 }],
+    icicles: [1300, 1600, 1900].map((x) => ({ x, y: 560 })),
+  });
+  // Full speed through: no heart lost, and all three let go behind it.
+  {
+    const level = cave();
+    const ball = new Ball(300, G - R);
+    level.ball = ball;
+    const input = stub(); input.right = true;
+    run(ball, level, input, 5);
+    const fell = level.icicles.filter((ic) => ic.state !== 'hang' || ic.grow < 1).length;
+    console.log(`   at full speed: hearts ${ball.hearts}, ${fell} of 3 let go`);
+    if (ball.hits) fail(`rolling under the icicles at full speed cost ${ball.hits} heart(s)`);
+    if (fell !== 3) fail(`only ${fell} of 3 icicles let go as the ball rolled under`);
+  }
+  // Stopping under one: a heart.
+  {
+    const level = cave();
+    const ball = new Ball(1600, G - R);
+    level.ball = ball;
+    run(ball, level, stub(), 1.5);
+    console.log(`   resting under one: hits ${ball.hits}`);
+    if (ball.hits < 1) fail('a ball resting under an icicle was not hurt');
+  }
+  // One grows back after BACK once the ball has gone.
+  {
+    const level = cave();
+    const ball = new Ball(1600, G - R);
+    level.ball = ball;
+    run(ball, level, stub(), 1.2);
+    ball.x = 3500;
+    run(ball, level, stub(), K.BACK + K.GROW + 0.3);
+    const ic = level.icicles[1];
+    if (ic.state !== 'hang' || ic.grow < 1) fail(`a dropped icicle had not grown back: ${ic.state} ${ic.grow.toFixed(2)}`);
+  }
+}
+
+// --- 6. star orbs: a touch throws the ball up, and the orb goes out ---------
+console.log('\n6. star orbs');
+{
+  const O = CONFIG.ORB;
+  // A pit too wide for any jump, with a row of orbs over it.
+  const pit = (orbs) => loadLevel({
+    id: 95, theme: 'night', bounds: { w: 4000, h: 1080 },
+    spawn: { x: 200, y: G - R },
+    ground: [[[40, G], [1000, G]], [[1800, G], [3900, G]]],
+    boxes: [], platforms: [], orbs,
+  });
+  const cross = (orbs) => {
+    const level = pit(orbs);
+    const ball = new Ball(500, G - R);
+    level.ball = ball;
+    const input = { left: false, right: true, jumped: false, takeJump() { if (!this.jumped && ball.x > 975) { this.jumped = true; return true; } return false; } };
+    run(ball, level, input, 4);
+    return { ball, level };
+  };
+  const without = cross([]);
+  const withOrbs = cross([{ x: 1200, y: 640 }, { x: 1510, y: 640 }]);
+  console.log(`   over an 800 pit: ${without.ball.deaths ? 'fell' : 'crossed'} with no orbs, ${withOrbs.ball.deaths ? 'fell' : 'crossed'} with two`);
+  if (!without.ball.deaths) fail('a jump alone crossed the 800 pit, so the orbs prove nothing');
+  if (withOrbs.ball.deaths) fail('a ball jumping into a row of two orbs still fell in the pit');
+  // An orb goes out once used, and lights again after BACK.
+  const level = pit([{ x: 600, y: G - R }]);
+  const ball = new Ball(600, G - R);
+  level.ball = ball;
+  run(ball, level, stub(), 0.02);
+  if (!(ball.vy < -O.V * 0.8)) fail(`touching an orb gave vy ${ball.vy.toFixed(0)}, not about ${-O.V}`);
+  if (!(level.orbs[0].out > 0)) fail('a used orb did not go out');
+  ball.x = 3000;
+  run(ball, level, stub(), O.BACK + 0.1);
+  if (level.orbs[0].out > 0) fail('an orb had not lit again after BACK');
+}
+
+// --- 7. geysers: lift while erupting, nothing while calm -----------------
+console.log('\n7. geysers');
+{
+  const g = { x: 980, y: G, w: 120, h: 420, period: 4, on: 2, phase: 0 };
+  const level = world({ geysers: [g] });
+  const ball = new Ball(1040, G - R);
+  level.ball = ball;
+  run(ball, level, stub(), 1.5);
+  const high = G - R - ball.y;
+  console.log(`   erupting: the ball rose ${high.toFixed(0)}`);
+  if (!(high > 300)) fail(`an erupting geyser lifted the ball only ${high.toFixed(0)}`);
+  run(ball, level, stub(), 2.2);   // calm now: it falls back to the vent
+  if (!(ball.grounded && Math.abs(ball.y - (G - R)) < 2)) fail(`after the eruption the ball was at ${ball.y.toFixed(0)}, not back on the ground`);
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nall passed');

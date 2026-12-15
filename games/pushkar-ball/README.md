@@ -16,7 +16,7 @@ else from them — no artwork, no names, no level layouts.
 
 ## What is here, and what is not
 
-**Thirty levels**, chosen from a level-select screen rather than played
+**Thirty-four levels**, chosen from a level-select screen rather than played
 in a fixed order: level one is always open, and finishing a level opens the
 next one. A tile shows its level's number, a star once it is finished, three
 small stars for the best run so far, a highlight
@@ -123,6 +123,7 @@ when one does.
 | `js/ui.js` | where every on-screen button is, and what it looks like | canvas only |
 | `js/input.js` | the on-screen buttons and the keyboard, as one thing | yes |
 | `js/save.js` | which levels are open and finished, in `localStorage` under `pushkar-ball-save`; the storage is handed in, and every failure gives a fresh game | never |
+| `js/weather.js` | the themed skies' effects: aurora, stars and shooting stars, fireflies, snow and rising sparks | canvas only, handed in |
 | `js/main.js` | canvas sizing, the loop, and the drawing of the world | yes |
 
 **The modules marked "never" must stay that way.** They must not touch
@@ -629,6 +630,45 @@ four new things, each in `config.js` under its own name:
   then put `c` out — it sits on a high platform reached only by the fan,
   which runs on `b` — and light `a` again. The par is the scripted run times
   two, as for the puzzles.
+
+## Levels thirty-one to thirty-four
+
+Four more long levels, each at least as long as twenty-nine and each with a
+sky of its own. Three new things arrive, each in `config.js` under its own
+name, and the skies' effects are drawn by `weather.js`:
+
+- **Icicles** (`ICICLE`): hang from a rock roof too low to jump under. Roll
+  under one and it shakes, then drops and shatters; a ball that keeps going is
+  past before it lands, a ball that stops loses a heart. A fallen icicle grows
+  back once the ball has gone.
+- **Star orbs** (`ORB`): glowing stars hung over pits too wide to jump. Touch
+  a lit one and it throws the ball up like a second jump and goes dark for a
+  moment. A row of them, spaced a throw apart, carries a ball that jumps at
+  the edge across.
+- **Geysers** (`GEYSER`): vents that bubble, then blow a column of hot air on
+  a fixed clock. Standing on one lifts the ball up a cliff; a row of them over
+  a pit carries a ball that jumps in just as they blow.
+
+- **31, the frozen road.** Under falling snow and an aurora: an icicle cave on
+  ice, a gust over a gap to wait out, crumbling planks, a timer whose door
+  shuts on a ball that dawdles under the second cave, a gust behind over a
+  wide gap, a timer fan up to a ledge with a third cave, a pad up to a toothed
+  shelf and a last stretch of ice in the wind.
+- **32, the starry night.** Twinkling stars, shooting stars and fireflies:
+  four rows of orbs (two, three, two up onto a high block, two at the end),
+  portals through a wall and up to a ledge for a door of two toggles, a bridge
+  of two toggles and portals over a pit.
+- **33, the ember sunset.** An orange sky with sparks rising: a geyser up a
+  cliff, a row of geysers over a deep pit, crumbling planks, a geyser up to a
+  toggle's ledge for a door of two toggles, a row of orbs, a staircase of two
+  geysers out of step, and a last row over the deepest pit.
+- **34, the polar night.** Stars with the aurora over them and snow falling,
+  and the three new things together with the old: an icicle cave on ice, orbs,
+  a geyser into a high icicle cave, a gust over a wide gap, portals and two
+  toggles, a geyser row, a timer race under the last icicles, and three orbs
+  to the end.
+
+The level screen has four rows of ten tiles, room for forty levels.
 
 ## Levels are data
 
