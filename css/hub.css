@@ -155,8 +155,11 @@ html, body {
 
 /* The town along the bottom, a nod to the first game in the hub. The SVG
    slices rather than stretches, so on a narrow screen the edges are cropped
-   and the houses keep their shape. */
-.town {
+   and the houses keep their shape. It is called .skyline, never .town: the
+   Taras Town tile is `.tile.town`, and the first version of this screen named
+   the drawing .town too, which pulled that tile out of the row and dropped
+   it on top of Lumo's. */
+.skyline {
   position: absolute;
   left: 0;
   right: 0;
@@ -165,10 +168,10 @@ html, body {
   height: clamp(66px, 30vh, 270px);
 }
 
-.town .far  { fill: var(--town-far); opacity: 0.75; }
-.town .near { fill: var(--town-near); }
-.town .windows { fill: var(--window); opacity: 0.9; }
-.town .windows.twinkle { animation: lights 3.2s ease-in-out infinite alternate; }
+.skyline .far  { fill: var(--town-far); opacity: 0.75; }
+.skyline .near { fill: var(--town-near); }
+.skyline .windows { fill: var(--window); opacity: 0.9; }
+.skyline .windows.twinkle { animation: lights 3.2s ease-in-out infinite alternate; }
 
 @keyframes lights {
   from { opacity: 0.95; }
