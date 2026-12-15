@@ -3,7 +3,7 @@
 
    The canvas fills the screen; everything the player actually sees in the
    game is drawn by JavaScript. This file only handles the page around it:
-   the tap-to-start panel and the "please turn your phone" screen.
+   the tap-to-start panels and the "please turn your phone" screen.
    ========================================================================== */
 
 * {
@@ -38,21 +38,120 @@ html, body {
 
 /* --------------------------------------------------------------------------
    Tap to start
+
+   The look (Dec 2026, asked for along with the hub's own redesign): the same
+   evening sky and lit-up town as the hub's picker screen, so going from the
+   hub into the game feels like walking into one place. Stars, a warm sun
+   sinking behind the houses, and glossy buttons that glow in their own
+   colour. Every button keeps the picture, colour and size it always had.
    -------------------------------------------------------------------------- */
 #start-screen {
+  --sky-top:   #1E1650;
+  --sky-mid:   #3A2A8C;
+  --sky-low:   #93408F;
+  --horizon:   #FF8F5E;
+  --town-far:  #4A3896;
+  --town-near: #17113F;
+  --window:    #FFD36B;
+  --ink:       #FFF7E8;
+  --deep:      #2A1E70;   /* digits and keys: the darkest violet of the sky */
+
   position: fixed;
   inset: 0;
   z-index: 20;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(160deg, #7FD4FF 0%, #B8ECFF 55%, #9BE87A 100%);
+  font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito",
+               "Varela Round", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background:
+    radial-gradient(120% 60% at 50% 100%, rgba(255, 143, 94, 0.55) 0%, rgba(255, 143, 94, 0) 60%),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 48%, var(--sky-low) 78%, var(--horizon) 100%);
   transition: opacity 0.35s ease;
 }
 
 #start-screen.hidden {
   opacity: 0;
   pointer-events: none;
+}
+
+/* The scenery. It comes first in the page, so every panel paints over it,
+   and it never takes a tap: a tap meant for a button must land on the
+   button. Drawn with gradients and one inline SVG; no image files. */
+#start-screen .sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#start-screen .stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.6px 1.6px at 18px 24px,   #fff 50%, transparent 60%),
+    radial-gradient(1.2px 1.2px at 92px 70px,   #fff 50%, transparent 60%),
+    radial-gradient(2px   2px   at 150px 18px,  #fff 50%, transparent 60%),
+    radial-gradient(1.2px 1.2px at 200px 110px, #fff 50%, transparent 60%),
+    radial-gradient(1.6px 1.6px at 60px 140px,  #fff 50%, transparent 60%);
+  background-size: 230px 170px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 35%, transparent 72%);
+          mask-image: linear-gradient(180deg, #000 0%, #000 35%, transparent 72%);
+  opacity: 0.9;
+}
+
+#start-screen .stars.far {
+  background-size: 310px 210px;
+  background-position: 120px 60px;
+  opacity: 0.55;
+  animation: twinkle 4.5s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  from { opacity: 0.2; }
+  to   { opacity: 0.7; }
+}
+
+/* Once every twelve seconds, a streak across the top of the sky. */
+#start-screen .shooting-star {
+  position: absolute;
+  top: 9vh;
+  left: 0;
+  width: clamp(60px, 14vw, 160px);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95));
+  opacity: 0;
+  transform: translate(10vw, 0) rotate(14deg);
+  animation: shoot 12s linear 3s infinite;
+}
+
+@keyframes shoot {
+  0%   { opacity: 0; transform: translate(10vw, 0) rotate(14deg); }
+  1%   { opacity: 1; }
+  7%   { opacity: 0; transform: translate(48vw, 13vh) rotate(14deg); }
+  100% { opacity: 0; transform: translate(48vw, 13vh) rotate(14deg); }
+}
+
+/* The town along the bottom: the same drawing as on the hub. It slices
+   rather than stretches, so on a narrow screen the houses keep their shape. */
+#start-screen .skyline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: clamp(66px, 30vh, 270px);
+}
+
+#start-screen .skyline .far  { fill: var(--town-far); opacity: 0.75; }
+#start-screen .skyline .near { fill: var(--town-near); }
+#start-screen .skyline .windows { fill: var(--window); opacity: 0.9; }
+#start-screen .skyline .windows.twinkle { animation: lights 3.2s ease-in-out infinite alternate; }
+
+@keyframes lights {
+  from { opacity: 0.95; }
+  to   { opacity: 0.25; }
 }
 
 #start-screen .panel {
@@ -74,22 +173,40 @@ html, body {
   display: none;
 }
 
+/* The game's own sun, now a warm evening one: a glowing golden ball with a
+   soft ring of light that slowly breathes. Still the same size, still bobbing. */
 #start-screen .sun {
   width: 74px;
   height: 74px;
   margin: 0 auto 10px;
   border-radius: 50%;
-  background: #FFD93D;
-  box-shadow: 0 0 0 12px rgba(255, 217, 61, 0.35);
-  animation: bob 2.4s ease-in-out infinite;
+  background: radial-gradient(circle at 38% 34%, #FFF6C2 0%, #FFD93D 45%, #FFAA3D 100%);
+  box-shadow: 0 0 0 10px rgba(255, 217, 61, 0.22),
+              0 0 0 22px rgba(255, 170, 61, 0.10),
+              0 0 46px 14px rgba(255, 190, 90, 0.55);
+  animation: bob 2.4s ease-in-out infinite, glow 3.6s ease-in-out infinite alternate;
 }
 
+@keyframes glow {
+  from { filter: brightness(1); }
+  to   { filter: brightness(1.12); }
+}
+
+/* Big, round and warm white, with a stack of hard violet shadows under it,
+   the same as the hub's title. */
 #start-screen h1 {
-  font-size: clamp(26px, 6vh, 50px);
-  color: #fff;
-  letter-spacing: 1px;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: clamp(26px, 8vh, 58px);
+  line-height: 1.05;
+  color: var(--ink);
+  letter-spacing: 0.5px;
   margin-bottom: 18px;
-  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.16);
+  text-shadow: 0 0.035em 0 #8E6BEA,
+               0 0.07em  0 #5A3FBF,
+               0 0.105em 0 var(--deep),
+               0 0.14em 0.4em rgba(16, 8, 50, 0.55),
+               0 0 0.9em rgba(255, 170, 120, 0.35);
 }
 
 /* --------------------------------------------------------------------------
@@ -98,6 +215,9 @@ html, body {
    Every one is a picture, never a word: the player may not read. They are
    sized in vh so two of them always sit side by side on a phone held
    sideways, which is the only orientation the game runs in.
+
+   Each is a glossy ball of its own colour: lighter at the top, a glassy
+   highlight, a solid base to press down into, and a glow on the sky.
    -------------------------------------------------------------------------- */
 #start-screen .choices {
   display: flex;
@@ -107,6 +227,13 @@ html, body {
 }
 
 #start-screen button.big {
+  --c1: #FF8A8A;
+  --c2: #F04B4B;
+  --base: #B42F2F;
+  --glow: rgba(255, 107, 107, 0.55);
+
+  position: relative;
+  overflow: hidden;
   width: clamp(78px, 22vh, 116px);
   height: clamp(78px, 22vh, 116px);
   border: none;
@@ -115,44 +242,80 @@ html, body {
   padding: 0;
   display: grid;
   place-items: center;
+  background:
+    radial-gradient(80% 70% at 50% 42%, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(165deg, var(--c1) 0%, var(--c2) 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -6px 14px rgba(0, 0, 0, 0.18),
+    0 8px 0 var(--base),
+    0 14px 30px var(--glow);
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
+/* The glassy band across the top half. */
+#start-screen button.big::before {
+  content: "";
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 6%;
+  height: 40%;
+  border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
 #start-screen button.big svg {
+  position: relative;
   width: 58%;
   height: 58%;
   fill: #fff;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.16));
 }
 
-#start-screen button.big.red   { background: #FF6B6B; box-shadow: 0 8px 0 #D64545; }
-#start-screen button.big.blue  { background: #4EA8FF; box-shadow: 0 8px 0 #2A6AB0; }
-#start-screen button.big.green { background: #5AC85A; box-shadow: 0 8px 0 #3C8547; }
+#start-screen button.big.red   { --c1: #FF8A8A; --c2: #F04B4B; --base: #B42F2F; --glow: rgba(255, 107, 107, 0.55); }
+#start-screen button.big.blue  { --c1: #7CC0FF; --c2: #3A8EF0; --base: #2160B0; --glow: rgba(78, 168, 255, 0.55); }
+#start-screen button.big.green { --c1: #7FE076; --c2: #3FB040; --base: #24782C; --glow: rgba(111, 216, 102, 0.5); }
 
 #start-screen button.big:active {
   transform: translateY(6px);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -6px 14px rgba(0, 0, 0, 0.18),
+    0 2px 0 var(--base),
+    0 6px 14px var(--glow);
 }
 
-/* A small way back out of any panel, for a tap made by mistake. */
+#start-screen button.big:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+
+/* A small way back out of any panel, for a tap made by mistake. Frosted
+   glass on the night sky, so it is plain to find but never louder than the
+   choices themselves. */
 #start-screen .back {
   position: absolute;
   left: 16px;
   top: 14px;
   width: 46px;
   height: 46px;
-  border: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.85);
-  color: #3A6B8A;
+  background: rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(6px);
+          backdrop-filter: blur(6px);
+  color: var(--ink);
   font-size: 24px;
-  line-height: 46px;
+  line-height: 43px;
   cursor: pointer;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16);
+  box-shadow: 0 4px 0 rgba(16, 8, 50, 0.45);
 }
 
 #start-screen .back:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.16);
+  box-shadow: 0 1px 0 rgba(16, 8, 50, 0.45);
 }
 
 /* The way back to the hub's picker screen. Lives only on the first panel —
@@ -166,24 +329,26 @@ html, body {
   top: 14px;
   width: 46px;
   height: 46px;
-  border: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(6px);
+          backdrop-filter: blur(6px);
   cursor: pointer;
   display: grid;
   place-items: center;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16);
+  box-shadow: 0 4px 0 rgba(16, 8, 50, 0.45);
 }
 
 #start-screen .hub-link svg {
   width: 24px;
   height: 24px;
-  fill: #3A6B8A;
+  fill: var(--ink);
 }
 
 #start-screen .hub-link:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.16);
+  box-shadow: 0 1px 0 rgba(16, 8, 50, 0.45);
 }
 
 /* --------------------------------------------------------------------------
@@ -203,18 +368,19 @@ html, body {
   width: clamp(42px, 12vh, 68px);
   height: clamp(52px, 15vh, 84px);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #2B4B60;
+  background: linear-gradient(180deg, #FFFFFF 0%, #ECE6FF 100%);
+  color: var(--deep);
   font-size: clamp(30px, 9vh, 52px);
-  font-weight: 800;
+  font-weight: 900;
   line-height: clamp(52px, 15vh, 84px);
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.14);
+  box-shadow: 0 5px 0 #8E6BEA, 0 10px 24px rgba(16, 8, 50, 0.45);
 }
 
 /* A slot still waiting to be filled in. */
 #start-screen .code-row .digit.empty {
-  background: rgba(255, 255, 255, 0.35);
-  color: rgba(43, 75, 96, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 247, 232, 0.4);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.28);
 }
 
 /* --------------------------------------------------------------------------
@@ -238,21 +404,27 @@ html, body {
   height: clamp(38px, 10vh, 58px);
   border: none;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #2B4B60;
+  background: linear-gradient(180deg, #FFFFFF 0%, #ECE6FF 100%);
+  color: var(--deep);
+  font-family: inherit;
   font-size: clamp(20px, 5.5vh, 30px);
-  font-weight: 800;
+  font-weight: 900;
   cursor: pointer;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16);
+  box-shadow: 0 4px 0 #8E6BEA;
 }
 
 #start-screen .keys button:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.16);
+  box-shadow: 0 1px 0 #8E6BEA;
 }
 
 #start-screen .keys button.erase {
-  background: #FFC93C;
+  background: linear-gradient(180deg, #FFE08A 0%, #FFC93C 100%);
+  box-shadow: 0 4px 0 #C98A12;
+}
+
+#start-screen .keys button.erase:active {
+  box-shadow: 0 1px 0 #C98A12;
 }
 
 @keyframes bob {
@@ -314,7 +486,8 @@ html, body {
 #start-screen .who {
   width: clamp(38px, 10vh, 58px);
   height: clamp(38px, 10vh, 58px);
-  fill: rgba(255, 255, 255, 0.85);
+  fill: var(--ink);
+  filter: drop-shadow(0 3px 0 #5A3FBF);
   margin-bottom: clamp(6px, 2vh, 14px);
 }
 
@@ -325,16 +498,24 @@ html, body {
   padding: 0 16px;
   border: none;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #2B4B60;
+  background: linear-gradient(180deg, #FFFFFF 0%, #ECE6FF 100%);
+  color: var(--deep);
   font-family: inherit;
   font-size: clamp(24px, 7vh, 40px);
-  font-weight: 800;
+  font-weight: 900;
   text-align: center;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.14);
+  box-shadow: 0 5px 0 #8E6BEA, 0 10px 24px rgba(16, 8, 50, 0.45);
   outline: none;
 }
 
 #start-screen #name-input:focus {
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.14), 0 0 0 4px rgba(255, 255, 255, 0.55);
+  box-shadow: 0 5px 0 #8E6BEA, 0 0 0 4px rgba(255, 211, 107, 0.75);
+}
+
+/* Anyone whose phone asks for less motion gets the same opening screen, still. */
+@media (prefers-reduced-motion: reduce) {
+  #start-screen .sun,
+  #start-screen .stars.far,
+  #start-screen .shooting-star,
+  #start-screen .skyline .windows.twinkle { animation: none; }
 }

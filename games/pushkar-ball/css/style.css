@@ -1,6 +1,6 @@
 /**
  * style.css — Pushkar Ball's page, which is almost nothing: a canvas, an
- * opening panel, and the portrait overlay.
+ * opening panel, level select, and the portrait overlay.
  *
  * Landscape only, full bleed, and nothing selectable or zoomable — a stray
  * long-press during a jump must not pop up a text selection, and a double-tap
@@ -22,15 +22,104 @@ html, body {
 
 #game { display: block; width: 100%; height: 100%; }
 
+/* --------------------------------------------------------------------------
+   The opening screen and level select
+
+   The look (Dec 2026, asked for along with the hub's own redesign): the same
+   evening sky as the hub's picker screen, over rolling hills with the yellow
+   flag every level ends at. Stars, a moon, the ball bouncing on the spot, and
+   glossy buttons with a solid base to press into. Every button keeps its
+   picture and its size. These are page elements over the canvas, never drawn
+   on it, so the browser suites' rule that the ball is the only red thing on
+   the canvas is untouched.
+   -------------------------------------------------------------------------- */
 #start-screen, #levels-screen {
+  --sky-top:  #1E1650;
+  --sky-mid:  #3A2A8C;
+  --sky-low:  #93408F;
+  --horizon:  #FF8F5E;
+  --hill-far: #4A3896;
+  --hill:     #17113F;
+  --ink:      #FFF7E8;
+  --deep:     #2A1E70;
+
   position: fixed;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(#4FC3F7, #B3E5FC);
+  font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito",
+               "Varela Round", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background:
+    radial-gradient(120% 60% at 50% 100%, rgba(255, 143, 94, 0.55) 0%, rgba(255, 143, 94, 0) 60%),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 48%, var(--sky-low) 78%, var(--horizon) 100%);
 }
 #start-screen.hidden, #levels-screen.hidden { display: none; }
+
+/* The scenery sits behind everything else on the screen and never takes a
+   tap. Drawn with gradients and one inline SVG; no image files. */
+.sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.panel, #level-grid { position: relative; }
+
+.sky .stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.6px 1.6px at 18px 24px,   #fff 50%, transparent 60%),
+    radial-gradient(1.2px 1.2px at 92px 70px,   #fff 50%, transparent 60%),
+    radial-gradient(2px   2px   at 150px 18px,  #fff 50%, transparent 60%),
+    radial-gradient(1.2px 1.2px at 200px 110px, #fff 50%, transparent 60%),
+    radial-gradient(1.6px 1.6px at 60px 140px,  #fff 50%, transparent 60%);
+  background-size: 230px 170px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 35%, transparent 72%);
+          mask-image: linear-gradient(180deg, #000 0%, #000 35%, transparent 72%);
+  opacity: 0.9;
+}
+.sky .stars.far {
+  background-size: 310px 210px;
+  background-position: 120px 60px;
+  opacity: 0.55;
+  animation: twinkle 4.5s ease-in-out infinite alternate;
+}
+@keyframes twinkle { from { opacity: 0.2; } to { opacity: 0.7; } }
+
+.sky .moon {
+  position: absolute;
+  top: max(5vh, 14px);
+  right: max(6vw, calc(env(safe-area-inset-right) + 14px));
+  width: clamp(30px, 11vh, 86px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 38%, rgba(214, 196, 140, 0.55) 0 9%, transparent 10%),
+    radial-gradient(circle at 62% 64%, rgba(214, 196, 140, 0.45) 0 7%, transparent 8%),
+    radial-gradient(circle at 40% 35%, #FFFBEA 0%, #FFE9A8 70%);
+  box-shadow: 0 0 0 8px rgba(255, 233, 168, 0.12),
+              0 0 40px 10px rgba(255, 233, 168, 0.35);
+}
+
+/* The hills slice rather than stretch, so on a narrow screen the edges are
+   cropped and the hills keep their shape. */
+.sky .hills {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: clamp(60px, 28vh, 250px);
+}
+.sky .hills .far   { fill: var(--hill-far); opacity: 0.75; }
+.sky .hills .near,
+.sky .hills .trees { fill: var(--hill); }
+.sky .hills .pole  { fill: #E9E2FF; }
+.sky .hills .cloth { fill: #FFC93C; transform-box: fill-box; transform-origin: left center;
+                     animation: wave 1.6s ease-in-out infinite alternate; }
+@keyframes wave { from { transform: scaleX(1); } to { transform: scaleX(0.82); } }
 
 .panel {
   display: flex;
@@ -40,22 +129,62 @@ html, body {
 }
 
 /* Sized against the screen HEIGHT, not its width. A short landscape window is
-   the shape that breaks layouts here, and vh is the axis that is short. */
+   the shape that breaks layouts here, and vh is the axis that is short.
+   Big, round and warm white, with a stack of hard violet shadows under it,
+   the same as the hub's title. */
 .panel h1 {
-  font-size: clamp(20px, 7vh, 44px);
-  color: #fff;
-  text-shadow: 0 3px 0 rgba(0, 0, 0, .18);
-  letter-spacing: .02em;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: clamp(22px, 9vh, 58px);
+  line-height: 1.05;
+  color: var(--ink);
+  letter-spacing: .01em;
   white-space: nowrap;
+  text-shadow: 0 0.035em 0 #8E6BEA,
+               0 0.07em  0 #5A3FBF,
+               0 0.105em 0 var(--deep),
+               0 0.14em 0.4em rgba(16, 8, 50, 0.55),
+               0 0 0.9em rgba(255, 170, 120, 0.35);
 }
 
-/* The hero, as a plain CSS circle in the same red the canvas draws it. */
+/* The hero, as a plain CSS circle in the same red the canvas draws it,
+   bouncing on the spot. It squashes as it lands, and its shadow on the
+   ground shrinks as it rises. The room it bounces in is padding on .hero, so
+   the bounce never pushes the title about. */
+.hero {
+  position: relative;
+  padding-top: clamp(8px, 4vh, 26px);
+}
 .ball {
   width: clamp(38px, 12vh, 78px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 32%, #FF7A63, #E8402A 70%);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, .22);
+  background: radial-gradient(circle at 35% 32%, #FF8A73 0%, #E8402A 62%, #B92E1B 100%);
+  box-shadow: inset 0 -4px 8px rgba(0, 0, 0, .18),
+              0 0 26px 4px rgba(255, 96, 64, .45);
+  transform-origin: 50% 100%;
+  animation: bounce 1.1s cubic-bezier(.45, 0, .55, 1) infinite;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  bottom: -6px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(16, 8, 50, .45);
+  animation: shadow 1.1s cubic-bezier(.45, 0, .55, 1) infinite;
+}
+@keyframes bounce {
+  0%, 100% { transform: translateY(0) scale(1.12, .88); }
+  12%      { transform: translateY(-4%) scale(.96, 1.04); }
+  50%      { transform: translateY(calc(-1 * clamp(8px, 4vh, 26px))) scale(1, 1); }
+  88%      { transform: translateY(-4%) scale(.96, 1.04); }
+}
+@keyframes shadow {
+  0%, 100% { transform: scaleX(1);   opacity: 1; }
+  50%      { transform: scaleX(.65); opacity: .55; }
 }
 
 button {
@@ -67,19 +196,50 @@ button {
 }
 button svg { width: 60%; height: 60%; fill: #fff; }
 
+/* The Play button: a glossy ball of the hero's own red, lighter at the top,
+   a glassy highlight, a solid base to press down into, and a glow. */
 .big {
+  position: relative;
+  overflow: hidden;
   width: clamp(52px, 16vh, 92px);
   aspect-ratio: 1;
   border-radius: 50%;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, .2);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .5),
+    inset 0 -5px 12px rgba(0, 0, 0, .18),
+    0 6px 0 #A32615,
+    0 12px 28px rgba(255, 96, 64, .5);
+  transition: transform .08s ease, box-shadow .08s ease;
 }
+.big::before {
+  content: "";
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 6%;
+  height: 40%;
+  border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.big svg { position: relative; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .16)); }
 /* Pressed state, so a tap is visibly heard. A button that does not react
    leaves a player unsure whether the game heard them or is broken. */
-.big:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0, 0, 0, .2); }
-.red { background: #E8402A; }
+.big:active {
+  transform: translateY(5px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .4),
+    inset 0 -5px 12px rgba(0, 0, 0, .18),
+    0 1px 0 #A32615,
+    0 5px 14px rgba(255, 96, 64, .5);
+}
+.red { background: radial-gradient(80% 70% at 50% 42%, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 70%),
+                    linear-gradient(165deg, #FF7A5C 0%, #E8402A 100%); }
+.big:focus-visible, .tile:focus-visible, .hub-link:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* Top-left, and kept clear of the notch. A way out of every screen is a rule
-   here, not a nicety. */
+   here, not a nicety. Frosted glass on the night sky: plain to find, never
+   louder than the screen's own choices. */
 .hub-link {
   position: fixed;
   top: max(10px, env(safe-area-inset-top));
@@ -87,9 +247,15 @@ button svg { width: 60%; height: 60%; fill: #fff; }
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, .28);
+  border: 1.5px solid rgba(255, 255, 255, .35);
+  background: rgba(255, 255, 255, .16);
+  -webkit-backdrop-filter: blur(6px);
+          backdrop-filter: blur(6px);
+  box-shadow: 0 4px 0 rgba(16, 8, 50, .45);
+  z-index: 1;
 }
-.hub-link svg { width: 68%; height: 68%; }
+.hub-link:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(16, 8, 50, .45); }
+.hub-link svg { width: 68%; height: 68%; fill: var(--ink); }
 
 /* Level select. Ten tiles to a row, four rows: room for forty levels.
    The tile is sized against the screen HEIGHT and WIDTH both, whichever is
@@ -98,41 +264,83 @@ button svg { width: 60%; height: 60%; fill: #fff; }
    in: well clear of the hub button in the corner. At 568x320 a tile is
    8vw = 45px, so the grid is 541px wide and does reach under the hub
    button's column, but four rows are 211px tall and start 55px down, just
-   below the button's 54px. A forty-first level needs this rethought. */
+   below the button's 54px. A forty-first level needs this rethought.
+   The Dec 2026 redesign changed how tiles look and nothing about these sizes. */
 #level-grid {
   --tile: clamp(42px, min(15vh, 8vw), 110px);
   display: grid;
   grid-template-columns: repeat(10, var(--tile));
   gap: clamp(8px, 3vh, 18px);
 }
+/* Each open level is a glossy white tile with a violet base, like a sweet
+   sitting on the sky; the digits are the sky's deepest violet. */
 .tile {
   position: relative;
   width: var(--tile);
   aspect-ratio: 1;
-  border-radius: 18%;
-  background: #fff;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, .2);
+  border-radius: 22%;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .9) 0%, rgba(255, 255, 255, 0) 45%),
+    linear-gradient(180deg, #FFFFFF 0%, #E6DEFF 100%);
+  box-shadow:
+    inset 0 -3px 6px rgba(90, 63, 191, .14),
+    0 5px 0 #8E6BEA,
+    0 9px 18px rgba(16, 8, 50, .45);
   font: inherit;
-  font-weight: 800;
+  font-weight: 900;
   font-size: calc(var(--tile) * .42);
-  color: #33444F;
+  color: var(--deep);
+  transition: transform .08s ease, box-shadow .08s ease;
 }
-.tile:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0, 0, 0, .2); }
-/* The next level to play stands out; finished ones carry a star; locked ones
-   are faded, show a padlock, and do not press in. No red anywhere: the ball is
-   the only red thing in this game. */
-.tile.next { background: #FFC93C; }
-.tile.locked { background: rgba(255, 255, 255, .45); cursor: default; }
-.tile.locked:active { transform: none; box-shadow: 0 5px 0 rgba(0, 0, 0, .2); }
+.tile:active {
+  transform: translateY(4px);
+  box-shadow: inset 0 -3px 6px rgba(90, 63, 191, .14), 0 1px 0 #8E6BEA, 0 4px 10px rgba(16, 8, 50, .45);
+}
+/* The next level to play stands out: gold, glowing, gently breathing.
+   Finished ones carry a star; locked ones are dark frosted glass with a
+   padlock, and do not press in. No red anywhere: the ball is the only red
+   thing in this game. */
+.tile.next {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, 0) 45%),
+    linear-gradient(180deg, #FFE08A 0%, #FFC93C 100%);
+  box-shadow:
+    inset 0 -3px 6px rgba(201, 138, 18, .25),
+    0 5px 0 #C98A12,
+    0 0 22px 4px rgba(255, 201, 60, .55);
+  animation: breathe 1.8s ease-in-out infinite alternate;
+}
+.tile.next:active { animation: none; transform: translateY(4px); box-shadow: 0 1px 0 #C98A12; }
+@keyframes breathe {
+  from { box-shadow: inset 0 -3px 6px rgba(201, 138, 18, .25), 0 5px 0 #C98A12, 0 0 12px 1px rgba(255, 201, 60, .4); }
+  to   { box-shadow: inset 0 -3px 6px rgba(201, 138, 18, .25), 0 5px 0 #C98A12, 0 0 26px 6px rgba(255, 201, 60, .7); }
+}
+.tile.locked {
+  background: rgba(30, 22, 80, .55);
+  border: 1.5px solid rgba(255, 255, 255, .22);
+  -webkit-backdrop-filter: blur(4px);
+          backdrop-filter: blur(4px);
+  box-shadow: 0 5px 0 rgba(16, 8, 50, .5);
+  cursor: default;
+}
+.tile.locked:active { transform: none; box-shadow: 0 5px 0 rgba(16, 8, 50, .5); }
 /* `.tile svg.lock` (0,2,1) and `.tile svg.star` (0,2,1) outrank the global
    `button svg` (0,0,2), so these sizes and fills win over its 60% white. */
-.tile svg.lock { width: 46%; height: 46%; fill: #78868F; }
-.tile svg.star { position: absolute; top: 6%; right: 6%; width: 30%; height: 30%; fill: #FFC93C; }
+.tile svg.lock { width: 46%; height: 46%; fill: rgba(255, 255, 255, .5); }
+.tile svg.star { position: absolute; top: 6%; right: 6%; width: 30%; height: 30%; fill: #FFC93C;
+                 filter: drop-shadow(0 1px 0 #B8860B); }
+.tile.next svg.star { fill: #fff; }
 /* The best stars a level has earned: finishing, beating its par, losing no
    heart. A row of three along the tile's foot, under the digits. */
 .tile .pips { position: absolute; left: 0; right: 0; bottom: 5%; display: flex; justify-content: center; gap: 4%; }
-.tile .pips svg.pip { width: 20%; height: auto; aspect-ratio: 1; fill: rgba(0, 0, 0, .18); }
+.tile .pips svg.pip { width: 20%; height: auto; aspect-ratio: 1; fill: rgba(42, 30, 112, .16); }
 .tile .pips svg.pip.on { fill: #FFC93C; stroke: #B8860B; stroke-width: 3; }
+
+/* Anyone whose phone asks for less motion gets the same screens, still. */
+@media (prefers-reduced-motion: reduce) {
+  .ball, .hero::after, .sky .stars.far, .sky .hills .cloth, .tile.next { animation: none; }
+}
 
 /* Portrait: cover everything and ask for a turn, without a word. */
 #rotate-screen {

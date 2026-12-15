@@ -14,14 +14,17 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#4FC3F7">
+  <meta name="theme-color" content="#241A5E">
 
   <!-- The hero, inline so there is no extra file to load. -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='9' fill='%23E8402A'/></svg>">
 
   <!-- All paths are relative (no leading slash) so the game works from a
-       GitHub Pages sub-folder such as /taras-town/. -->
-  <link rel="stylesheet" href="css/style.css">
+       GitHub Pages sub-folder such as /taras-town/.
+       The ?v= number makes phones fetch a changed stylesheet at once instead
+       of keeping their saved copy for ten minutes: bump it whenever
+       css/style.css changes. -->
+  <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
 
@@ -39,6 +42,22 @@
     exactly as Taras Town shows its own on its opening panel.
   -->
   <div id="start-screen">
+    <!-- The scenery behind the opening screen and level select: a night sky
+         over rolling hills, with the yellow flag every level ends at. The
+         same evening sky as the hub's picker screen, so the two feel like one
+         place. Decoration only: screen readers skip it and it takes no taps. -->
+    <div class="sky" aria-hidden="true">
+      <div class="stars"></div>
+      <div class="stars far"></div>
+      <div class="moon"></div>
+      <svg class="hills" viewBox="0 0 1600 160" preserveAspectRatio="xMidYMax slice">
+        <path class="far" d="M0 160L0 53Q0 53 10 52Q20 50 30 50Q40 49 50 51Q60 52 70 54Q80 56 90 58Q100 60 110 61Q120 62 130 63Q140 63 150 63Q160 62 170 61Q180 60 190 59Q200 58 210 58Q220 59 230 60Q240 62 250 64Q260 67 270 71Q280 75 290 80Q300 84 310 88Q320 92 330 94Q340 97 350 97Q360 98 370 96Q380 95 390 92Q400 89 410 85Q420 82 430 78Q440 74 450 71Q460 68 470 66Q480 65 490 64Q500 64 510 64Q520 65 530 65Q540 66 550 66Q560 67 570 66Q580 65 590 64Q600 62 610 60Q620 57 630 54Q640 52 650 49Q660 47 670 46Q680 46 690 47Q700 47 710 50Q720 53 730 57Q740 61 750 66Q760 71 770 75Q780 80 790 83Q800 87 810 88Q820 90 830 90Q840 91 850 89Q860 88 870 86Q880 84 890 82Q900 80 910 79Q920 78 930 77Q940 77 950 77Q960 78 970 79Q980 80 990 81Q1000 82 1010 82Q1020 81 1030 80Q1040 78 1050 76Q1060 73 1070 69Q1080 65 1090 60Q1100 56 1110 52Q1120 48 1130 46Q1140 43 1150 43Q1160 42 1170 44Q1180 45 1190 48Q1200 51 1210 55Q1220 58 1230 62Q1240 66 1250 69Q1260 72 1270 74Q1280 75 1290 76Q1300 76 1310 76Q1320 75 1330 75Q1340 74 1350 74Q1360 73 1370 74Q1380 75 1390 76Q1400 78 1410 80Q1420 83 1430 86Q1440 88 1450 91Q1460 93 1470 94Q1480 94 1490 93Q1500 93 1510 90Q1520 87 1530 83Q1540 79 1550 74Q1560 69 1570 65Q1580 60 1590 57L1600 53L1600 160Z"/>
+        <path class="near" d="M0 160L0 93Q0 93 10 92Q20 91 30 91Q40 91 50 91Q60 92 70 93Q80 94 90 96Q100 97 110 100Q120 102 130 105Q140 107 150 110Q160 113 170 116Q180 118 190 121Q200 123 210 124Q220 126 230 127Q240 128 250 128Q260 128 270 128Q280 127 290 126Q300 125 310 124Q320 122 330 121Q340 120 350 118Q360 117 370 116Q380 115 390 115Q400 114 410 114Q420 114 430 114Q440 114 450 115Q460 115 470 116Q480 116 490 116Q500 117 510 116Q520 116 530 116Q540 115 550 114Q560 112 570 111Q580 109 590 107Q600 104 610 102Q620 99 630 97Q640 94 650 92Q660 90 670 88Q680 87 690 86Q700 85 710 84Q720 84 730 85Q740 85 750 87Q760 88 770 90Q780 92 790 94Q800 96 810 98Q820 100 830 102Q840 104 850 106Q860 107 870 108Q880 109 890 110Q900 111 910 111Q920 111 930 111Q940 110 950 110Q960 110 970 110Q980 109 990 109Q1000 109 1010 110Q1020 110 1030 111Q1040 112 1050 113Q1060 115 1070 117Q1080 118 1090 120Q1100 122 1110 124Q1120 126 1130 127Q1140 128 1150 129Q1160 130 1170 131Q1180 131 1190 130Q1200 130 1210 128Q1220 127 1230 125Q1240 123 1250 121Q1260 118 1270 116Q1280 113 1290 110Q1300 108 1310 105Q1320 103 1330 101Q1340 99 1350 98Q1360 97 1370 96Q1380 96 1390 96Q1400 96 1410 96Q1420 96 1430 97Q1440 98 1450 98Q1460 99 1470 100Q1480 100 1490 100Q1500 100 1510 100Q1520 100 1530 99Q1540 99 1550 98Q1560 97 1570 96Q1580 95 1590 94L1600 93L1600 160Z"/>
+        <g class="trees"><rect x="138" y="92" width="4" height="17" rx="2"/><circle cx="140" cy="86" r="13"/><rect x="188" y="101" width="4" height="19" rx="2"/><circle cx="190" cy="95" r="15"/><rect x="518" y="101" width="4" height="17" rx="2"/><circle cx="520" cy="95" r="13"/><rect x="558" y="97" width="4" height="17" rx="2"/><circle cx="560" cy="91" r="13"/><rect x="903" y="94" width="4" height="19" rx="2"/><circle cx="905" cy="88" r="15"/><rect x="1178" y="114" width="4" height="19" rx="2"/><circle cx="1180" cy="108" r="15"/><rect x="1223" y="114" width="4" height="15" rx="2"/><circle cx="1225" cy="108" r="11"/><rect x="1468" y="86" width="4" height="15" rx="2"/><circle cx="1470" cy="80" r="11"/></g>
+        <g class="flag"><rect class="pole" x="760" y="42" width="3" height="48" rx="1.5"/><path class="cloth" d="M763 42L787 49L763 56Z"/></g>
+      </svg>
+    </div>
+
     <div class="panel" id="panel-welcome">
       <!-- Back to the hub's picker screen — the same house shape shown on its
            tile there, so the two visually match up. -->
@@ -48,7 +67,8 @@
         </svg>
       </button>
 
-      <div class="ball"></div>
+      <!-- The hero, bouncing on the spot, with its shadow on the ground. -->
+      <div class="hero"><div class="ball"></div></div>
       <h1>Pushkar Ball</h1>
 
       <button id="start-button" class="big red" aria-label="Play">
@@ -65,6 +85,17 @@
     here without touching this file. The only text is each level's number.
   -->
   <div id="levels-screen" class="hidden">
+    <div class="sky" aria-hidden="true">
+      <div class="stars"></div>
+      <div class="stars far"></div>
+      <div class="moon"></div>
+      <svg class="hills" viewBox="0 0 1600 160" preserveAspectRatio="xMidYMax slice">
+        <path class="far" d="M0 160L0 53Q0 53 10 52Q20 50 30 50Q40 49 50 51Q60 52 70 54Q80 56 90 58Q100 60 110 61Q120 62 130 63Q140 63 150 63Q160 62 170 61Q180 60 190 59Q200 58 210 58Q220 59 230 60Q240 62 250 64Q260 67 270 71Q280 75 290 80Q300 84 310 88Q320 92 330 94Q340 97 350 97Q360 98 370 96Q380 95 390 92Q400 89 410 85Q420 82 430 78Q440 74 450 71Q460 68 470 66Q480 65 490 64Q500 64 510 64Q520 65 530 65Q540 66 550 66Q560 67 570 66Q580 65 590 64Q600 62 610 60Q620 57 630 54Q640 52 650 49Q660 47 670 46Q680 46 690 47Q700 47 710 50Q720 53 730 57Q740 61 750 66Q760 71 770 75Q780 80 790 83Q800 87 810 88Q820 90 830 90Q840 91 850 89Q860 88 870 86Q880 84 890 82Q900 80 910 79Q920 78 930 77Q940 77 950 77Q960 78 970 79Q980 80 990 81Q1000 82 1010 82Q1020 81 1030 80Q1040 78 1050 76Q1060 73 1070 69Q1080 65 1090 60Q1100 56 1110 52Q1120 48 1130 46Q1140 43 1150 43Q1160 42 1170 44Q1180 45 1190 48Q1200 51 1210 55Q1220 58 1230 62Q1240 66 1250 69Q1260 72 1270 74Q1280 75 1290 76Q1300 76 1310 76Q1320 75 1330 75Q1340 74 1350 74Q1360 73 1370 74Q1380 75 1390 76Q1400 78 1410 80Q1420 83 1430 86Q1440 88 1450 91Q1460 93 1470 94Q1480 94 1490 93Q1500 93 1510 90Q1520 87 1530 83Q1540 79 1550 74Q1560 69 1570 65Q1580 60 1590 57L1600 53L1600 160Z"/>
+        <path class="near" d="M0 160L0 93Q0 93 10 92Q20 91 30 91Q40 91 50 91Q60 92 70 93Q80 94 90 96Q100 97 110 100Q120 102 130 105Q140 107 150 110Q160 113 170 116Q180 118 190 121Q200 123 210 124Q220 126 230 127Q240 128 250 128Q260 128 270 128Q280 127 290 126Q300 125 310 124Q320 122 330 121Q340 120 350 118Q360 117 370 116Q380 115 390 115Q400 114 410 114Q420 114 430 114Q440 114 450 115Q460 115 470 116Q480 116 490 116Q500 117 510 116Q520 116 530 116Q540 115 550 114Q560 112 570 111Q580 109 590 107Q600 104 610 102Q620 99 630 97Q640 94 650 92Q660 90 670 88Q680 87 690 86Q700 85 710 84Q720 84 730 85Q740 85 750 87Q760 88 770 90Q780 92 790 94Q800 96 810 98Q820 100 830 102Q840 104 850 106Q860 107 870 108Q880 109 890 110Q900 111 910 111Q920 111 930 111Q940 110 950 110Q960 110 970 110Q980 109 990 109Q1000 109 1010 110Q1020 110 1030 111Q1040 112 1050 113Q1060 115 1070 117Q1080 118 1090 120Q1100 122 1110 124Q1120 126 1130 127Q1140 128 1150 129Q1160 130 1170 131Q1180 131 1190 130Q1200 130 1210 128Q1220 127 1230 125Q1240 123 1250 121Q1260 118 1270 116Q1280 113 1290 110Q1300 108 1310 105Q1320 103 1330 101Q1340 99 1350 98Q1360 97 1370 96Q1380 96 1390 96Q1400 96 1410 96Q1420 96 1430 97Q1440 98 1450 98Q1460 99 1470 100Q1480 100 1490 100Q1500 100 1510 100Q1520 100 1530 99Q1540 99 1550 98Q1560 97 1570 96Q1580 95 1590 94L1600 93L1600 160Z"/>
+        <g class="trees"><rect x="138" y="92" width="4" height="17" rx="2"/><circle cx="140" cy="86" r="13"/><rect x="188" y="101" width="4" height="19" rx="2"/><circle cx="190" cy="95" r="15"/><rect x="518" y="101" width="4" height="17" rx="2"/><circle cx="520" cy="95" r="13"/><rect x="558" y="97" width="4" height="17" rx="2"/><circle cx="560" cy="91" r="13"/><rect x="903" y="94" width="4" height="19" rx="2"/><circle cx="905" cy="88" r="15"/><rect x="1178" y="114" width="4" height="19" rx="2"/><circle cx="1180" cy="108" r="15"/><rect x="1223" y="114" width="4" height="15" rx="2"/><circle cx="1225" cy="108" r="11"/><rect x="1468" y="86" width="4" height="15" rx="2"/><circle cx="1470" cy="80" r="11"/></g>
+        <g class="flag"><rect class="pole" x="760" y="42" width="3" height="48" rx="1.5"/><path class="cloth" d="M763 42L787 49L763 56Z"/></g>
+      </svg>
+    </div>
     <button id="levels-hub-button" class="hub-link" aria-label="All games">
       <svg viewBox="0 0 48 48" aria-hidden="true">
         <path d="M6 24 L24 8 L42 24 L36 24 L36 40 L12 40 L12 24 Z"/>

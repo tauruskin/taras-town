@@ -25,6 +25,19 @@ a scenery class the same name as a tile's game class (`.town`, `.ball`,
 `.lumo`, `.fun`): the skyline was first called `.town` and pulled the Taras
 Town tile out of the row on top of Lumo's.
 
+Later that day, also at the user's request, the opening screens of Taras Town
+(every start panel) and Pushkar Ball (opening panel and level select) were
+given the same evening sky, and the home-screen icon was redrawn to match:
+the hub's sky and town with the four game tiles in a square. Each game's
+scenery is a `.sky` element placed first inside its screen, with
+`pointer-events: none`; it is never a `.panel`, because Taras Town's panel
+switching and its browser tests look for `.panel`. No button changed its id,
+picture or size, and Pushkar Ball's level grid kept every size its clearance
+comment depends on. Both games' stylesheet links now carry `?v=` as well; bump
+it whenever that game's `css/style.css` changes. The icon's source is the one
+inline SVG in `games/taras-town/tools/icon.html`; the Dec 2026 PNGs were
+rendered from that SVG with cairosvg, and `tools/make-icons.mjs` still works.
+
 There are **four games**, each living entirely in its own folder, sharing
 nothing but the hub:
 
