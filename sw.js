@@ -112,6 +112,11 @@ const PRECACHE = [
   // offline whole.
   './games/lumo/index.html',
   './games/lumo/core.js',
+  // Family Fun: a word game and three memory games. No images, no sounds
+  // files: everything is drawn or synthesised in the page.
+  './games/family-fun/index.html',
+  './games/family-fun/core.js',
+  './games/family-fun/words.js',
 ];
 
 self.addEventListener('install', (event) => {

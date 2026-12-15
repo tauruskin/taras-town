@@ -10,7 +10,7 @@ The hub itself (`index.html`, `css/hub.css`, `js/hub.js`, `manifest.json`,
 `sw.js`, `icons/`) is deliberately tiny: it shows tiles and registers the one
 service worker for the whole site.
 
-There are **three games**, each living entirely in its own folder, sharing
+There are **four games**, each living entirely in its own folder, sharing
 nothing but the hub:
 
 - **Taras Town** — `games/taras-town/`. An open-world town. Documented in
@@ -26,6 +26,15 @@ nothing but the hub:
   with a written story and words on its menus, and it has a boss per world,
   so it does not follow "almost no text" above. The user granted it a named
   exception for that on Dec 14 2026; see the rule itself below.
+- **Family Fun** — `games/family-fun/`. A party game for the family around
+  one phone, added Dec 2026 at the user's request: explain a word, act it out
+  or draw it (teams, a timer, points), and three memory games (pairs, repeat
+  the lights, what changed), each with three levels. Three files: `words.js`
+  (the cards in Ukrainian, English and Polish), `core.js` (the rules, no DOM)
+  and `index.html`. Documented in `games/family-fun/README.md`; its rules and
+  word lists are tested by `node games/family-fun/tests/core.mjs`. It is a
+  word game, so it has words on screen; the user granted it a named
+  exception for that on Dec 15 2026; see the rule itself below.
 
 There is deliberately **no shared code between the games**, and none should be
 invented: two games is not enough to know what a shared layer should be, and
@@ -78,6 +87,13 @@ any game added later:
     keep the rule exactly as written above, and a future game wanting the
     same latitude needs its own named exception, not an assumption that this
     one extends to it. Every other hub rule still applies to Lumo in full.
+  - **Family Fun gets one narrow, named exception, granted by the user on
+    Dec 15 2026.** It is a word-guessing game, so it shows the word cards, its
+    menus and its short rules in words, in Ukrainian, English and Polish.
+    That is Family Fun's alone, exactly as Lumo's is Lumo's: no other game
+    gains anything from it. Every other hub rule still applies to Family Fun
+    in full, and its word lists are held to "nothing scary" like everything
+    else (its test checks for the obvious words).
 - **Relative paths only.** GitHub Pages serves from `/taras-town/`, so a leading
   `/` silently looks at the top of the whole site and fails.
 - **Nothing leaves the phone** except, in a shared game, position, a name, and

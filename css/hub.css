@@ -143,6 +143,11 @@ html, body {
   box-shadow: 0 8px 0 #5B3592;
 }
 
+#hub-screen .tile.fun .art {
+  background: #F29A2E;
+  box-shadow: 0 8px 0 #B86A12;
+}
+
 /* Only the square depresses. The name staying put is what makes the square
    read as the button. */
 #hub-screen .tile:active .art {
