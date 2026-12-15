@@ -3,8 +3,10 @@
  *
  * A SENDER is something the world presses: a plate (held down only while
  * something heavy rests on it — level six's switch), a button (pressed by
- * anything that hits its capped side, and stays pressed), or a timer (a
- * button that lets go again after `time` seconds). A RECEIVER — a gate or a
+ * anything that hits its capped side, and stays pressed), a timer (a
+ * button that lets go again after `time` seconds), or a toggle (a button
+ * that flips, on and off, with every hit — and may start on, with `on: true`;
+ * levels twenty-one on are built from these). A RECEIVER — a gate or a
  * bridge, both built in levels.js because they are colliders — lists what it
  * `needs`: every id listed must be on, and an id written `!id` must be off.
  * That is the whole language, AND and NOT; see the spec for why nothing more.
@@ -24,7 +26,7 @@
  * importing this file into Node is safe.
  */
 
-const KINDS = ['plate', 'button', 'timer'];
+const KINDS = ['plate', 'button', 'timer', 'toggle'];
 
 /**
  * Move `value` toward `target` at `rate` (a fraction of the value's full
@@ -64,7 +66,8 @@ export function makeSender(d, index, cfg) {
     face: d.face || 'left',
     time: d.time || 0,
     colour: W[index % W.length],
-    pressed: false,
+    pressed: d.kind === 'toggle' && !!d.on,
+    start: d.kind === 'toggle' && !!d.on,   // what a respawn puts it back to
     left: 0,                        // timer only: seconds of power left
     touched: new Set(),             // which pressers (by key) were touching it last step
     animT: 0,                       // cosmetic: how far the drawn press has eased
@@ -136,7 +139,9 @@ export function updateSenders(senders, dt, pressers, cfg) {
       let hit = false;
       for (const k of now) if (!s.touched.has(k)) hit = true;
       s.touched = now;
-      if (hit) {
+      if (hit && s.kind === 'toggle') {
+        s.pressed = !s.pressed;
+      } else if (hit) {
         s.pressed = true;
         if (s.kind === 'timer') s.left = s.time;
       } else if (s.kind === 'timer' && s.pressed) {
@@ -152,7 +157,7 @@ export function updateSenders(senders, dt, pressers, cfg) {
 export function resetSenders(senders) {
   for (const s of senders) {
     if (s.kind === 'plate') continue;
-    s.pressed = false;
+    s.pressed = !!s.start;
     s.left = 0;
     s.touched = new Set();
   }
@@ -206,7 +211,7 @@ export function warning(needs, senders, cfg) {
 // matches the lit colour — tests/browser/wiring.mjs counts exact lit pixels.
 
 function receiversOf(level) {
-  return [...level.gates, ...(level.bridges || [])];
+  return [...level.gates, ...(level.bridges || []), ...(level.fans || []).filter((f) => f.needs.length)];
 }
 
 /**
@@ -219,6 +224,8 @@ function receiversOf(level) {
  */
 function poleAt(r) {
   if (r.kind === 'bridge') return { x: r.x - r.dir * 16, foot: r.y };
+  // A switched fan's pole stands just left of its grate.
+  if (r.kind === 'fan') return { x: r.x - 14, foot: r.y };
   return { x: r.x + r.w + 12, foot: r.foot };
 }
 
@@ -321,6 +328,14 @@ export function drawSenders(ctx, level, cfg) {
         ctx.arc(c.x, c.y, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (s.left / s.time));
         ctx.stroke();
       }
+    }
+    if (s.kind === 'toggle') {
+      // A toggle wears a square frame round its cap, so it reads as a
+      // different thing from a button even before it is hit twice.
+      const R = P.CAP_R + P.RING_W;
+      ctx.lineWidth = P.RING_W - 1;
+      ctx.strokeStyle = s.pressed ? s.colour : C.RING_TRACK;
+      ctx.strokeRect(c.x - R, c.y - R, R * 2, R * 2);
     }
     lamp(ctx, c.x + into, c.y, P.CAP_R, s.colour, s.pressed, false, cfg);
   }

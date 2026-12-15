@@ -593,5 +593,47 @@ per-presser touch: timer at ${before.toFixed(2)}s, then ${s.left.toFixed(2)}s af
   if (!msg || !/buttons/.test(msg)) fail('updateSenders accepted a presser that leaves `buttons` unsaid');
 }
 
+console.log('\n23. a toggle flips once per touch, can start on, and a respawn puts it back');
+{
+  const ss = senders([
+    { id: 'a', kind: 'toggle', x: 500, y: 760, face: 'left' },
+    { id: 'b', kind: 'toggle', x: 900, y: 760, face: 'left', on: true },
+  ]);
+  if (ss[0].pressed) fail('a toggle with no `on` started on');
+  if (!ss[1].pressed) fail('a toggle with `on: true` started off');
+  tick(ss, [touchLeft], 1);
+  if (!ss[0].pressed) fail('touching a toggle did not turn it on');
+  tick(ss, [away], 1);
+  if (!ss[0].pressed) fail('a toggle went off again once nothing touched it');
+  tick(ss, [touchLeft], 1);
+  if (ss[0].pressed) fail('a second touch did not turn the toggle off');
+  tick(ss, [touchLeft], 1);
+  if (ss[0].pressed) fail('a toggle kept flipping while it was held, not once per touch');
+  tick(ss, [{ key: 'ball', x: 900 - 40, y: 720, w: 40, h: 40, heavy: false, resting: true, buttons: true }], 0.5);
+  if (ss[1].pressed) fail('touching a toggle that started on did not turn it off');
+  C.resetSenders(ss);
+  if (ss[0].pressed || !ss[1].pressed) fail('a reset did not put each toggle back how it started');
+}
+
+console.log('\n24. a fan with `needs` blows only while powered');
+{
+  const level = stage({
+    senders: [{ id: 'a', kind: 'toggle', x: 600, y: GROUND, face: 'left' }],
+    fans: [{ x: 1000, y: GROUND, w: 120, h: 440, needs: ['a'] }],
+  });
+  const ball = new Ball(1060, GROUND - 20);
+  drive(ball, level, {}, 1);
+  console.log(`   switched off: ball at y=${ball.y.toFixed(0)}, fan on=${level.fans[0].on}`);
+  if (level.fans[0].on) fail('a fan whose toggle is off was running');
+  if (ball.y < GROUND - 30) fail('a switched-off fan lifted the ball');
+  level.senders[0].pressed = true;
+  drive(ball, level, {}, 1.5);
+  console.log(`   switched on: ball at y=${ball.y.toFixed(0)}, fan on=${level.fans[0].on}`);
+  if (!level.fans[0].on) fail('a fan whose toggle is on did not run');
+  if (ball.y > GROUND - 150) fail('a switched-on fan did not lift the ball');
+  const plain = stage({ fans: [{ x: 1000, y: GROUND, w: 120, h: 440 }] });
+  if (!plain.fans[0].on) fail('a fan with no `needs` was not always on');
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nWIRING WORKS');
 process.exit(failures ? 1 : 0);

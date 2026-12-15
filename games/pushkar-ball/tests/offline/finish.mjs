@@ -1185,6 +1185,107 @@ function runner16(level, lead, waits = []) {
   };
 }
 
+// --- levels twenty-one on: thinking rooms ------------------------------------
+
+/**
+ * A route written as a list of steps, for the toggle rooms. Between rooms the
+ * ball is driven by runner16; inside a room, by the steps, one at a time:
+ *
+ *   { run: X }        runner16 until the ball is past X
+ *   { hit: id }       roll into that sender's cap until the hit registers —
+ *                     from its left if the cap faces left, from its right if
+ *                     it faces right. A toggle has registered when it has
+ *                     flipped; a button when pressed; a timer when it is full.
+ *   { hop: id, dir }  jump over that sender's post, rightwards (dir 1) or
+ *                     leftwards (-1), backing off for a run-up first if the
+ *                     ball is too close to make one
+ *   { to: X }         come to a stop at X
+ *   { wait: f }       hold still until f(level, ball) is true
+ *
+ * A wrong step is a stuck ball, which the finish check reports as a level
+ * not finished — so the steps are the puzzle's answer, and they are proved.
+ */
+function scripted(level, lead, steps) {
+  const R = CONFIG.BALL.R;
+  const P = CONFIG.CIRCUIT;
+  const run = runner16(level, lead);
+  const DONE = Symbol('done');
+  const sender = (id) => level.senders.find((q) => q.id === id);
+  let i = 0;
+  let mem = null;
+  const steer = (ball, x) => {
+    const d = x - ball.x;
+    const want = Math.max(-CONFIG.MAX_SPEED, Math.min(CONFIG.MAX_SPEED, d * 4));
+    if (ball.vx < want - 25) return { right: true };
+    if (ball.vx > want + 25) return { left: true };
+    return {};
+  };
+  const act = (st, ball) => {
+    if (st.run !== undefined) return ball.x > st.run ? DONE : run(ball);
+    if (st.to !== undefined) {
+      if (Math.abs(ball.x - st.to) < 12 && Math.abs(ball.vx) < 40 && ball.grounded) return DONE;
+      return steer(ball, st.to);
+    }
+    if (st.wait) {
+      if (mem.x === undefined) mem.x = ball.x;
+      if (st.wait(level, ball)) return DONE;
+      return steer(ball, mem.x);
+    }
+    if (st.hit) {
+      const s = sender(st.hit);
+      if (mem.p0 === undefined) { mem.p0 = s.pressed; mem.left0 = s.left; }
+      // A toggle step either flips it, or with `want` sets it (already right
+      // counts: a hop before may have brushed the cap on the way over).
+      const done = s.kind === 'toggle' && st.want !== undefined ? s.pressed === st.want
+        : s.kind === 'toggle' ? s.pressed !== mem.p0
+        : s.kind === 'timer' ? s.pressed && s.left > s.time - 0.05 && (mem.left0 < s.time - 0.05 || !mem.p0)
+        : s.pressed;
+      if (done) return DONE;
+      // Roll in at a sensible speed: a full-speed slam works, but a hit from
+      // a standstill against the post would not register (no new touch).
+      return s.face === 'left' ? { right: true } : { left: true };
+    }
+    if (st.hop) {
+      const s = sender(st.hop);
+      const dir = st.dir || 1;
+      const near = dir > 0 ? s.x : s.x + P.POST_W;          // the face met first
+      const far = dir > 0 ? s.x + P.POST_W : s.x;
+      const past = dir > 0 ? ball.x - R > far + 2 : ball.x + R < far - 2;
+      if (past && ball.grounded) return DONE;
+      if (past) return dir > 0 ? { right: true } : { left: true };
+      const gap = dir > 0 ? (near - P.REACH) - (ball.x + R) : (ball.x - R) - (near + P.REACH);
+      if (!mem.ready) {
+        // A run-up: back off until there is room to get going — unless the
+        // ball is already coming at the post fast enough to clear it.
+        if (gap < 120 && (ball.vx * dir < 250 || gap < 40)) return dir > 0 ? { left: true } : { right: true };
+        mem.ready = true;
+      }
+      const go = dir > 0 ? { right: true } : { left: true };
+      if (ball.grounded && gap < 45 * lead + 5 && gap > 0) go.jump = true;
+      return go;
+    }
+    throw new Error(`unknown step ${JSON.stringify(st)}`);
+  };
+  // Where a step happens, to skip what lies behind a ball that starts at a
+  // checkpoint: its senders were reset there, but they drive only doors it
+  // has already passed.
+  const where = (st) => st.run ?? st.to ?? sender(st.hit || st.hop)?.x;
+  let started = false;
+  return (ball) => {
+    if (!started) {
+      started = true;
+      while (i < steps.length && where(steps[i]) !== undefined && where(steps[i]) < ball.x) i++;
+    }
+    while (i < steps.length) {
+      if (!mem) mem = {};
+      const out = act(steps[i], ball);
+      if (out === DONE) { i++; mem = null; continue; }
+      return out;
+    }
+    return run(ball);
+  };
+}
+
 const ROUTES = {
   // Level one: run, then stop at the last gap, wait for the platform, ride it
   // across and hop up to the ledge. Nothing but the platform reaches that
@@ -1563,6 +1664,42 @@ const ROUTES = {
     { flier: 4, from: 3700, at: 3800, jx: 3900, past: 4700, lo: 0.3, hi: 0.48 },
   ]),
   20: (level, lead) => runner16(level, lead),
+  // Level twenty-one: hit a; hop b (its ring wants it off) and hit c; hop d,
+  // whose cap faces back, and hit it from behind, then hit e.
+  21: (level, lead) => scripted(level, lead, [
+    { run: 600 }, { hit: 'a' }, { hop: 'a' },
+    { run: 1420 }, { hop: 'b' }, { hit: 'c' }, { hop: 'c' },
+    { run: 2500 }, { hop: 'd' }, { hit: 'd' }, { hit: 'e' }, { hop: 'e' },
+  ]),
+  // Level twenty-two: over the timer and the toggle, set the toggle from
+  // behind, back over both, THEN the timer, and through before it runs out.
+  // Turn v off and w on for the bridge. Over f, set it from behind, and ride
+  // the fan up to the ledge.
+  22: (level, lead) => scripted(level, lead, [
+    { run: 750 }, { hop: 't' }, { hop: 'u' }, { hit: 'u' }, { hop: 'u', dir: -1 }, { hop: 't', dir: -1 },
+    { hit: 't' }, { hop: 't' }, { hop: 'u' },
+    { run: 2100 }, { hit: 'v' }, { hop: 'v' }, { hit: 'w' }, { hop: 'w' },
+    { run: 3150 }, { hop: 'f' }, { hit: 'f' },
+  ]),
+  // Level twenty-three: leave x on, turn y off, z on. Turn p on, q off from
+  // behind, leave r on and s off. Turn m on for the first fan, then n on and
+  // k off on the ledge for the second.
+  23: (level, lead) => scripted(level, lead, [
+    { run: 650 }, { hop: 'x' }, { hit: 'y' }, { hop: 'y' }, { hit: 'z' }, { hop: 'z' },
+    { run: 1950 }, { hit: 'p' }, { hop: 'p' }, { hop: 'q' }, { hit: 'q' },
+    { run: 3550 }, { hit: 'm' }, { hop: 'm' },
+    { run: 4250 }, { hit: 'n' }, { hop: 'n' }, { hop: 'k' }, { hit: 'k', want: false }, { run: 5300 },
+  ]),
+  // Level twenty-four: the long timer first, the short one last from behind.
+  24: (level, lead) => scripted(level, lead, [
+    { run: 550 }, { hit: 'a' }, { hop: 'a' }, { hop: 'b' }, { hit: 'b' },
+    { run: 1850 }, { hit: 'd' }, { hop: 'd' }, { hit: 'c' }, { hop: 'c' }, { run: 4500 },
+  ]),
+  // Level twenty-five: a bit of everything.
+  25: (level, lead) => scripted(level, lead, [
+    { run: 700 }, { hit: 'a' }, { hop: 'a' }, { hop: 'b' }, { hit: 'b' }, { hop: 'c' },
+    { run: 1950 }, { hit: 'g' }, { hop: 'g' }, { hop: 'f' }, { hit: 'f' }, { run: 4100 },
+  ]),
 };
 
 // Level four's other way: shove the crate against the planks, back off at
@@ -1648,7 +1785,7 @@ const DELAYS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5];
 // Levels sixteen to twenty count hearts too: runner16 is meant to get
 // through them without a scratch, so a heart lost is a jump that suits the
 // level no longer.
-const COUNTS_HEARTS = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+const COUNTS_HEARTS = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]);
 
 // Levels shown finishable by a person playing them, not by a route here.
 // Each entry is a deliberate, dated decision; a level only goes in this list
@@ -1699,6 +1836,22 @@ for (const data of LEVELS) {
 // From the point a respawn actually uses, lifted off the anchor, and from
 // rest — which is the whole difference. A ball arriving at full speed clears a
 // patch that one starting still, a few lengths away, may not.
+// Level twenty-two's first door needs the long timer and the toggle behind
+// it; hitting the timer first leaves too little of it by the time the toggle
+// is set, so the order is the puzzle. Played the wrong way, it must not open.
+console.log('\n1b. level twenty-two, the wrong order does not get through');
+{
+  const data = LEVELS.find((l) => l.id === 22);
+  const wrong = [{ run: 750 }, { hit: 't' }, { hop: 't' }, { hop: 'u' }, { hit: 'u' }, { run: 1700 }];
+  const through = [];
+  for (const lead of LEADS) {
+    const { ball } = play(data, (lv) => scripted(lv, lead, wrong), { seconds: 30 });
+    if (ball.x > 1700) through.push(`lead ${lead} reached x=${ball.x.toFixed(0)}`);
+  }
+  if (through.length) fail(`level 22: hitting the timer first still got through the first door: ${through.join('; ')}`);
+  else console.log('   level 22: the timer hit first runs out before the door opens');
+}
+
 console.log('\n2. from every checkpoint');
 for (const data of LEVELS) {
   const route = ROUTES[data.id];

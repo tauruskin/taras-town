@@ -2271,6 +2271,290 @@ export const LEVELS = [
       { x: 6400, y: 760 },
     ],
   },
+
+  // --- Levels twenty-one to twenty-five: thinking rooms ---------------------
+  //
+  // Built from TOGGLES (a button that flips on and off with every hit, and
+  // may start on) and the one rule every door here already teaches: LIGHT
+  // EVERY LAMP. A solid lamp wants its toggle on; a ring wants it OFF. So a
+  // room is a little puzzle — which posts to hit, which to hop, and from
+  // which side, because a cap faces one way only. A wrong hit is never a
+  // trap: hit the same toggle again and it flips back. Later rooms add the
+  // order things are done in (a timer runs out, so it is hit LAST) and fans
+  // that only blow while their own lamps are lit.
+
+  // Level twenty-one: three rooms, one idea each. Room A: hit it. Room B:
+  // hit only the one the door wants (a ring means leave it alone). Room C:
+  // the first cap faces backwards, so it is hopped and hit from behind.
+  {
+    id: 21,
+    theme: 'hills',
+    bounds: { w: 4300, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 4150, y: 760 },
+
+    ground: [
+      [[40, 760], [4260, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 4260, y: 0, w: 40, h: 1080 },
+      // Stone over each door, so a door is gone through and never jumped.
+      { x: 1150, y: 0, w: 40, h: 560 },
+      { x: 2150, y: 0, w: 40, h: 560 },
+      { x: 3300, y: 0, w: 40, h: 560 },
+    ],
+
+    senders: [
+      { id: 'a', kind: 'toggle', x: 800, y: 760, face: 'left' },
+      { id: 'b', kind: 'toggle', x: 1550, y: 760, face: 'left' },
+      { id: 'c', kind: 'toggle', x: 1850, y: 760, face: 'left' },
+      { id: 'd', kind: 'toggle', x: 2650, y: 760, face: 'right' },
+      { id: 'e', kind: 'toggle', x: 2980, y: 760, face: 'left' },
+    ],
+
+    gates: [
+      { x: 1150, y: 560, w: 40, h: 200, needs: ['a'] },
+      { x: 2150, y: 560, w: 40, h: 200, needs: ['!b', 'c'] },
+      { x: 3300, y: 560, w: 40, h: 200, needs: ['d', 'e'] },
+    ],
+
+    bridges: [],
+    platforms: [],
+
+    spikes: [
+      { x: 3480, y: 760, w: 90 },
+    ],
+
+    enemies: [
+      // Swept by finish.mjs's matrix: 3850 to 3875 at amplitude 50 to 70 all
+      // pass cleanly, and nearer the spike they do not.
+      { kind: 'walker', x: 3860, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 60 },
+    ],
+
+    checkpoints: [
+      { x: 1360, y: 760 },
+      { x: 2400, y: 760 },
+    ],
+  },
+
+  // Level twenty-two: the ORDER things are done in. Room A's door wants a
+  // timer and a toggle both lit, and the toggle faces back: set the toggle
+  // first and hit the timer LAST, or the timer runs out on the way. Room B's
+  // first toggle starts ON, so its ring is dark until it is hit. Room C's fan
+  // only blows while its toggle is on, and that toggle faces back too.
+  {
+    id: 22,
+    theme: 'dusk',
+    bounds: { w: 4500, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 4250, y: 460 },
+
+    ground: [
+      [[40, 760], [2700, 760]],
+      [[3100, 760], [3500, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 4460, y: 0, w: 40, h: 1080 },
+      { x: 1600, y: 0, w: 40, h: 560 },
+      // The ledge the fan lifts the ball onto, and the goal on it.
+      { x: 3620, y: 460, w: 840, h: 300 },
+    ],
+
+    fans: [
+      { x: 3500, y: 760, w: 120, h: 440, needs: ['f'] },
+    ],
+
+    senders: [
+      { id: 't', kind: 'timer', x: 900, y: 760, face: 'left', time: 3.6 },
+      { id: 'u', kind: 'toggle', x: 1250, y: 760, face: 'right' },
+      { id: 'v', kind: 'toggle', x: 2200, y: 760, face: 'left', on: true },
+      { id: 'w', kind: 'toggle', x: 2450, y: 760, face: 'left' },
+      { id: 'f', kind: 'toggle', x: 3280, y: 760, face: 'right' },
+    ],
+
+    gates: [
+      { x: 1600, y: 560, w: 40, h: 200, needs: ['t', 'u'] },
+    ],
+
+    bridges: [
+      { x: 2700, y: 760, w: 400, dir: 1, needs: ['!v', 'w'] },
+    ],
+
+    platforms: [],
+
+    enemies: [],
+
+    checkpoints: [
+      { x: 1900, y: 760 },
+      { x: 3180, y: 760 },
+    ],
+  },
+
+  // Level twenty-three: every room is one door's worth of lamps to light,
+  // and some toggles start on. Room A: leave the first alone, turn the second
+  // off, the third on. Room B: two lamps on one bridge, one to light and
+  // one lit that has to be put out from behind. Room C goes up: a fan to
+  // the first ledge, then two toggles up there for the fan to the top.
+  // Toggles stand about 350 apart so one hop lands between two of them.
+  {
+    id: 23,
+    theme: 'hills',
+    bounds: { w: 5400, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 5200, y: 200 },
+
+    ground: [
+      [[40, 760], [2900, 760]],
+      [[3200, 760], [4220, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 5360, y: 0, w: 40, h: 1080 },
+      { x: 1650, y: 0, w: 40, h: 560 },
+      { x: 4220, y: 460, w: 800, h: 300 },
+      { x: 5020, y: 200, w: 340, h: 560 },
+    ],
+
+    fans: [
+      { x: 4100, y: 760, w: 120, h: 440, needs: ['m'] },
+      { x: 4900, y: 460, w: 120, h: 400, needs: ['n', '!k'] },
+    ],
+
+    senders: [
+      { id: 'x', kind: 'toggle', x: 800, y: 760, face: 'left', on: true },
+      { id: 'y', kind: 'toggle', x: 1150, y: 760, face: 'left', on: true },
+      { id: 'z', kind: 'toggle', x: 1500, y: 760, face: 'left' },
+      { id: 'p', kind: 'toggle', x: 2180, y: 760, face: 'left' },
+      { id: 'q', kind: 'toggle', x: 2500, y: 760, face: 'right', on: true },
+      { id: 'm', kind: 'toggle', x: 3800, y: 760, face: 'left' },
+      { id: 'n', kind: 'toggle', x: 4430, y: 460, face: 'left' },
+      { id: 'k', kind: 'toggle', x: 4800, y: 460, face: 'right', on: true },
+    ],
+
+    gates: [
+      { x: 1650, y: 560, w: 40, h: 200, needs: ['x', '!y', 'z'] },
+    ],
+
+    bridges: [
+      { x: 2900, y: 760, w: 300, dir: 1, needs: ['p', '!q'] },
+    ],
+
+    platforms: [],
+
+    enemies: [],
+
+    checkpoints: [
+      { x: 1900, y: 760 },
+      { x: 3450, y: 760 },
+    ],
+  },
+  // Level twenty-four: two timers, one long and one short, both lit at once
+  // to open the door. Hit the long one first and the short one last; the
+  // short one faces back, so it is set from beyond. Then a lit toggle to put
+  // out and a timer to beat onto the bridge, and a walker on the way home.
+  {
+    id: 24,
+    theme: 'hills',
+    bounds: { w: 4600, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 4400, y: 760 },
+
+    ground: [
+      [[40, 760], [2600, 760]],
+      [[3000, 760], [4560, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 4560, y: 0, w: 40, h: 1080 },
+      { x: 1500, y: 0, w: 40, h: 560 },
+    ],
+
+    senders: [
+      { id: 'a', kind: 'timer', x: 700, y: 760, face: 'left', time: 6 },
+      { id: 'b', kind: 'timer', x: 1150, y: 760, face: 'right', time: 2.5 },
+      { id: 'd', kind: 'toggle', x: 2000, y: 760, face: 'left', on: true },
+      { id: 'c', kind: 'timer', x: 2350, y: 760, face: 'left', time: 3 },
+    ],
+
+    gates: [
+      { x: 1500, y: 560, w: 40, h: 200, needs: ['a', 'b'] },
+    ],
+
+    bridges: [
+      { x: 2600, y: 760, w: 400, dir: 1, needs: ['c', '!d'] },
+    ],
+
+    platforms: [],
+
+    enemies: [
+      { kind: 'walker', x: 3700, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 120 },
+    ],
+
+    checkpoints: [
+      { x: 1800, y: 760 },
+      { x: 3200, y: 760 },
+    ],
+  },
+
+  // Level twenty-five, the last: a bit of everything. A door with a timer to
+  // light, a toggle to set from behind and a lit one not to touch. Then a fan
+  // that runs only while a back-facing timer is lit and a lit toggle is put
+  // out. On the ledge at the top, a walker before the flag.
+  {
+    id: 25,
+    theme: 'dusk',
+    bounds: { w: 4200, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 3950, y: 460 },
+
+    ground: [
+      [[40, 760], [2600, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 4160, y: 0, w: 40, h: 1080 },
+      { x: 1700, y: 0, w: 40, h: 560 },
+      // The ledge the fan lifts the ball onto, and the goal on it.
+      { x: 2720, y: 460, w: 1440, h: 300 },
+    ],
+
+    fans: [
+      { x: 2600, y: 760, w: 120, h: 440, needs: ['f', '!g'] },
+    ],
+
+    senders: [
+      { id: 'a', kind: 'timer', x: 860, y: 760, face: 'left', time: 6 },
+      { id: 'b', kind: 'toggle', x: 1140, y: 760, face: 'right' },
+      { id: 'c', kind: 'toggle', x: 1480, y: 760, face: 'left', on: true },
+      { id: 'g', kind: 'toggle', x: 2050, y: 760, face: 'left', on: true },
+      { id: 'f', kind: 'timer', x: 2400, y: 760, face: 'right', time: 4 },
+    ],
+
+    gates: [
+      { x: 1700, y: 560, w: 40, h: 200, needs: ['a', 'b', 'c'] },
+    ],
+
+    bridges: [],
+
+    platforms: [],
+
+    enemies: [
+      { kind: 'walker', x: 3400, y: 460 - CONFIG.ENEMY.WALKER.R, amplitude: 120 },
+    ],
+
+    checkpoints: [
+      { x: 1900, y: 760 },
+      { x: 2900, y: 460 },
+    ],
+  },
+
 ];
 
 /**
@@ -2807,7 +3091,9 @@ class Level {
       for (const s of beltSegs) s.owner = bt;
       segs.push(...beltSegs);
     }
-    this.fans = (data.fans || []).map((d) => ({ x: d.x, y: d.y, w: d.w, h: d.h }));
+    // A fan may be switched: with `needs`, it blows only while every lamp on
+    // its pole is lit, exactly like a gate opens (levels twenty-one on).
+    this.fans = (data.fans || []).map((d) => ({ kind: 'fan', x: d.x, y: d.y, w: d.w, h: d.h, needs: d.needs || [], on: !(d.needs && d.needs.length) }));
     for (const f of this.fans) segs.push(...boxSegments(f.x, f.y, f.w, CONFIG.FAN.H));
 
     // Pads above must stay ordered before this loop (see the comment there)
@@ -3014,6 +3300,7 @@ class Level {
       br.update(dt, on);
       br.warn = warning(br.needs, this.senders, CONFIG);
     }
+    for (const f of this.fans) if (f.needs.length) f.on = powered(f.needs, this.senders);
     if (this.particles.length) {
       for (const p of this.particles) {
         p.x += p.vx * dt;
@@ -3086,6 +3373,7 @@ class Level {
   fanTarget(body) {
     const F = CONFIG.FAN;
     for (const f of this.fans) {
+      if (!f.on) continue;
       if (body.x < f.x || body.x > f.x + f.w) continue;
       const top = f.y - f.h;
       if (body.y < top || body.y > f.y) continue;

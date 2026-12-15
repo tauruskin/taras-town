@@ -307,10 +307,10 @@ is in its own README; these are the things to know before touching it.
   and a crate shoved down a hole returns to where the level put it. The bad
   outcome to design against is a crate left somewhere that makes a level
   impossible — a child cannot undo that and cannot be told why.
-- **Wiring lives in `js/circuits.js`**: senders (plate, button, timer) and the
-  AND/NOT `needs` of gates and bridges. A button is pressed by a *hit* — the
+- **Wiring lives in `js/circuits.js`**: senders (plate, button, timer, toggle)
+  and the AND/NOT `needs` of gates, bridges and switched fans. A button is pressed by a *hit* — the
   moment of touching — not by touching, or a ball parked against a timer holds
-  its door open for ever. A respawn resets buttons and timers (and puts aimed
+  its door open for ever. A respawn resets buttons and timers, puts toggles back to their `on` (and puts aimed
   poppers and shells back home; chargers deliberately have no `reset()`),
   which is only safe because `levels.mjs` forbids a checkpoint between a sender and what it
   drives. Anything that can press something joins the *presser* list in

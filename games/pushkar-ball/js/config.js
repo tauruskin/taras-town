@@ -482,6 +482,8 @@ export const CONFIG = {
   // to five — so the time star is always reachable, and finish.mjs fails if
   // a level ever gets slower than its par. Level seven has no scripted route,
   // so its par is a hand estimate from its length.
+  // Levels twenty-one to twenty-five are puzzles, so their par is the
+  // scripted run times two: a first-time player needs a moment to think.
   SCORE: {
     FINISH: 1000,
     POP: 100,
@@ -491,6 +493,7 @@ export const CONFIG = {
     PAR: {
       1: 75, 2: 60, 3: 70, 4: 65, 5: 50, 6: 80, 7: 60, 8: 55, 9: 55, 10: 55,
       11: 60, 12: 40, 13: 30, 14: 30, 15: 70, 16: 30, 17: 30, 18: 40, 19: 30, 20: 35,
+      21: 30, 22: 45, 23: 50, 24: 35, 25: 35,
     },
     // The running score during play, top-centre, clear of the hearts on the
     // left and the corner buttons on the right. Digits only.

@@ -42,9 +42,9 @@ export class Ball {
     // is handed its position and not the level.
     this.home = { x, y };
     // The level's actual start, fixed for the ball's whole life — unlike
-    // `home`, this never moves to a checkpoint. It exists so that running out
-    // of hearts can send the ball all the way back, distinctly from the
-    // ordinary "back to the last checkpoint" a single fall still causes.
+    // `home`, this never moves to a checkpoint. Running out of hearts used to
+    // send the ball back here; now it goes to `home` like any other respawn,
+    // and this is kept so tests can tell the two apart.
     this.spawn = { x, y };
 
     // Every way of failing that actually RELOCATES the ball, counted

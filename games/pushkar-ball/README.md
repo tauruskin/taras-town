@@ -16,9 +16,10 @@ else from them — no artwork, no names, no level layouts.
 
 ## What is here, and what is not
 
-**Twenty levels**, chosen from a level-select screen rather than played in a
-fixed order: level one is always open, and finishing a level opens the next
-one. A tile shows its level's number, a star once it is finished, a highlight
+**Twenty-five levels**, chosen from a level-select screen rather than played
+in a fixed order: level one is always open, and finishing a level opens the
+next one. A tile shows its level's number, a star once it is finished, three
+small stars for the best run so far, a highlight
 on the one open tile not yet finished, and an unresponsive padlock on anything
 still locked. Progress — which levels are open, which are finished — is saved
 on the device, and a private-mode browser, or any storage that refuses to
@@ -27,7 +28,20 @@ save, gets a playable game with no memory rather than an error.
 Losing all three hearts, or falling down a hole, sends the ball back to its
 level's last checkpoint — the start of the level, if none has been reached yet
 — and costs nothing else: no screen to dismiss, no wait, and nothing that
-follows the player between attempts except the hearts refilling. That is the
+follows the player between attempts except the hearts refilling. The ball
+blinks for `HEALTH.RESPAWN_SAFE` seconds where it arrives, and nothing can
+hurt it in that time. (Until December 2026 running out of hearts sent the ball
+to the very start and forgot its checkpoints, which on a long level undid
+minutes of play for one unlucky bump.)
+
+**A score on every level.** The number at the top counts up as enemies are
+popped; at the flag the panel shows the level's score and up to three stars:
+one for finishing, one for finishing within the level's par time, and one for
+not losing a heart. The score is `SCORE.FINISH`, plus `SCORE.POP` for each
+enemy popped (each counts once), plus `SCORE.PER_SECOND` for each whole second
+under par, plus `SCORE.CAREFUL` less `SCORE.CAREFUL_LOSS` per heart lost. The
+best score and stars per level are saved beside the progress
+(`pushkar-ball-best`), and are only ever raised. That is the
 hub's rule rather than a design flourish — where a game can be failed, failing
 has to be harmless and instantly undone.
 
@@ -518,6 +532,43 @@ the same world in evening light, so the second half of the game looks new.
 
 Players who had finished level fifteen before these were added find level
 sixteen open: `save.js` opens the level after the furthest one finished.
+
+## Levels twenty-one to twenty-five
+
+Puzzles: each door asks the player to think about which lamps to light and
+in what order, not only to roll and jump. Two new pieces make that possible.
+
+- **Toggles** (`kind: 'toggle'` in `senders`): a post with a cap in a square
+  frame. Each new hit flips it, on to off or off to on; holding against it
+  does nothing more. A toggle can start on (`on: true`), and a respawn puts it
+  back how it started. Because a door can need a toggle *off* (`'!id'`, a ring
+  lamp), a lit toggle may be one to put out, or one to leave alone and hop
+  over.
+- **Switched fans** (`needs` on a fan): a fan with `needs` blows only while
+  they are all met, and its blades stand still when it is off. A fan with no
+  `needs` is always on, as before.
+
+- **21, toggles.** Three doors: one toggle to light; one to leave off, hopped
+  without a touch, and one to light; then two to light, one of them facing
+  back. A walker before the flag.
+- **22, order matters.** A timer and a toggle behind it open the first door:
+  hit the timer first and it runs out before the toggle is set, so the toggle
+  comes first. Then a lit toggle to put out and one to light for the bridge,
+  and a back-facing toggle for the fan up to the flag.
+- **23, three rooms.** Leave one lit toggle alone, put one out and light one;
+  light one and put one out from behind for the bridge; then a fan up to a
+  ledge, and two toggles up there, one facing away, for the fan to the top.
+- **24, relay.** Two timers for one door, a long one and a short one facing
+  back: the long one first, the short one last. Then a lit toggle to put out
+  and a timer to beat onto the bridge, and a walker on the way home.
+- **25, all together.** A timer, a toggle set from behind and a lit one not to
+  touch for the door; a back-facing timer and a lit toggle to put out for the
+  fan; a walker on the ledge at the top.
+
+Every new level's par is its slowest scripted run times two, because a first
+try needs a moment to think. Levels are spaced so a hop over one post lands
+between it and the next: a post closer than about 350 after another gets hit
+by the landing.
 
 ## Levels are data
 

@@ -692,7 +692,8 @@ function drawFans() {
     ctx.fillStyle = C.FAN_GRATE;
     ctx.fillRect(f.x, f.y - 4, f.w, 14);
     // The blade, seen edge-on: a bar that shortens and lengthens as it turns.
-    const turn = Math.abs(Math.cos(level.time * 18));
+    // A switched fan that is off stands still, blade across.
+    const turn = f.on ? Math.abs(Math.cos(level.time * 18)) : 1;
     ctx.fillStyle = C.FAN_BLADE;
     const bw = (f.w / 2 - 6) * (0.25 + 0.75 * turn);
     ctx.fillRect(f.x + f.w / 2 - bw, f.y, bw * 2, 5);
@@ -716,6 +717,7 @@ function drawFanAir() {
   ctx.lineWidth = 3;
   ctx.lineCap = 'round';
   for (const f of level.fans) {
+    if (!f.on) continue;       // a switched fan that is off moves no air
     // A soft column of moving air, strongest at the fan, so it reads as a
     // place to go even before the streaks are noticed.
     const glow = ctx.createLinearGradient(0, f.y, 0, f.y - f.h);
