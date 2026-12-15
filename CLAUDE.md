@@ -385,6 +385,18 @@ is in its own README; these are the things to know before touching it.
   fireflies, snow, sparks) is `weather.js`, listed per theme in its `FX`.
   The level screen has four rows of ten, room for forty levels; a forty-first
   needs the grid in `style.css` rethought.
+- **Changing weather and winter (levels 35-38).** A level's `skies` list
+  (`{ x, theme }`, the first at 0 and equal to `theme`) changes the weather as
+  the camera goes: `weather.js`'s `skyAt` gives the weights, `tintAt` mixes a
+  colour key through the theme maps (`THEMES`, now in `weather.js`, not
+  `main.js`), and each fx is drawn by how much of it there is. A drift
+  (`drifts`) is not a collider: `level.inDrift` makes `player.js` hold a
+  grounded ball to `DRIFT.MAX`. A snowball run (`snowballs`) is a pure clock,
+  `snowballsAt(lanes, t)`, hit-tested in `hazardKnockDir`; it grows over
+  `SNOWBALL.GROW` so it never appears on a ball. Thin ice is a crumble with
+  `thin: true`, drawn differently and nothing else. `offline/winter` tests
+  each; `offline/levels` checks drifts and runs sit on flat ground with no
+  spawn or checkpoint on a run.
 - **A crate flips a shell by kicking the shell out from under it**, not by
   sliding the crate off. The shell is not a collider, so the crate lands on
   the floor through it; moving the shell through `physics.step` leaves the

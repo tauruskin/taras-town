@@ -268,12 +268,21 @@ export class Ball {
     // with a gust, the ball's own top speed rises to the gust's.
     const push = level.windPush ? level.windPush(this) : 0;
     const top = push && Math.sign(push) === dir ? C.WIND.MAX : C.MAX_SPEED;
-    if (dir) {
+    // Deep snow (winter levels): a ball rolling in a drift cannot push past
+    // DRIFT.MAX, and loses whatever it carries in over that, quickly. Only on
+    // the ground: one hopping across keeps its speed, which is the way through.
+    const deep = this.grounded && level.inDrift && level.inDrift(this);
+    if (dir && !(deep && dir * this.vx >= C.DRIFT.MAX)) {
       this.vx += dir * C.ACCEL * (this.grounded ? (onIce ? C.ICE.GRIP : 1) : C.AIR_ACCEL) * dt;
       if (Math.abs(this.vx) > top) this.vx = Math.sign(this.vx) * top;
-    } else if (this.grounded) {
+      if (deep && dir * this.vx > C.DRIFT.MAX) this.vx = dir * C.DRIFT.MAX;
+    } else if (this.grounded && !dir) {
       // Rolling to a stop. Expressed as a rate, so it does not depend on dt.
       this.vx -= this.vx * Math.min(1, (onIce ? C.ICE.FRICTION : C.GROUND_FRICTION) * dt);
+    }
+    if (deep && Math.abs(this.vx) > C.DRIFT.MAX) {
+      const over = Math.abs(this.vx) - C.DRIFT.MAX;
+      this.vx -= Math.sign(this.vx) * over * Math.min(1, C.DRIFT.DRAG * dt);
     }
     if (push) {
       const way = Math.sign(push);

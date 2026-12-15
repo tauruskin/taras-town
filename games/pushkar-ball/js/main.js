@@ -22,7 +22,7 @@ import { drawSpikes } from './hazards.js';
 import { drawEnemies } from './enemies.js';
 import { drawWires, drawSenders, drawReceivers } from './circuits.js';
 import { windState, geyserState } from './levels.js';
-import { drawSkyBack, drawWorldFx, drawSkyFront } from './weather.js';
+import { drawSkyBack, drawWorldFx, drawSkyFront, tintAt } from './weather.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -336,6 +336,7 @@ function draw() {
   drawEnemies(ctx, level.enemies, level.time, CONFIG, level);
   drawIcicles();
   drawOrbs();
+  drawSnowballs();
   drawWorldFx(ctx, view, level, CONFIG);
   drawParticles();
   drawPlatforms();
@@ -345,6 +346,8 @@ function draw() {
   drawBeams();
   drawGoal();
   drawBall();
+  // Deep snow is drawn over the ball, so a ball rolling in a drift is down in it.
+  drawDrifts();
 
   ctx.restore();
 
@@ -685,27 +688,10 @@ function drawCrates() {
  * the drawing (never the collider) and leaves a crack for good. A broken one
  * is simply not drawn; its pieces are `level.particles`.
  */
-/**
- * A sky or hill colour for the level being played. A level with `theme:
- * 'dusk'` (some of levels 16-20) swaps the day colours for COLOURS' DUSK_
- * ones; every other level, and every key with no dusk twin, is unchanged.
- */
-const DUSK = { SKY_TOP: 'DUSK_TOP', SKY_LOW: 'DUSK_LOW', SUN: 'DUSK_SUN', HILL_FARTHEST: 'DUSK_HILL_FARTHEST', HILL_FAR: 'DUSK_HILL_FAR', HILL_NEAR: 'DUSK_HILL_NEAR' };
-// `theme: 'storm'` (level thirty): a stormy violet sky, a pale moon and dark hills.
-const STORM = { SKY_TOP: 'STORM_TOP', SKY_LOW: 'STORM_LOW', SUN: 'STORM_SUN', HILL_FARTHEST: 'STORM_HILL_FARTHEST', HILL_FAR: 'STORM_HILL_FAR', HILL_NEAR: 'STORM_HILL_NEAR' };
-// Levels thirty-one to thirty-three: a frost with snow on the ground, a
-// night under a moon over dark grass, and an ember sunset over sandy rock. Their weather is
-// weather.js's.
-const FROST = { SKY_TOP: 'FROST_TOP', SKY_LOW: 'FROST_LOW', SUN: 'FROST_SUN', HILL_FARTHEST: 'FROST_HILL_FARTHEST', HILL_FAR: 'FROST_HILL_FAR', HILL_NEAR: 'FROST_HILL_NEAR', GROUND: 'FROST_GROUND', GROUND_EDGE: 'FROST_GROUND_EDGE' };
-const NIGHT = { SKY_TOP: 'NIGHT_TOP', SKY_LOW: 'NIGHT_LOW', SUN: 'NIGHT_SUN', HILL_FARTHEST: 'NIGHT_HILL_FARTHEST', HILL_FAR: 'NIGHT_HILL_FAR', HILL_NEAR: 'NIGHT_HILL_NEAR', CLOUD: 'NIGHT_CLOUD', GROUND: 'NIGHT_GROUND', GROUND_EDGE: 'NIGHT_GROUND_EDGE' };
-const EMBER = { SKY_TOP: 'EMBER_TOP', SKY_LOW: 'EMBER_LOW', SUN: 'EMBER_SUN', HILL_FARTHEST: 'EMBER_HILL_FARTHEST', HILL_FAR: 'EMBER_HILL_FAR', HILL_NEAR: 'EMBER_HILL_NEAR', GROUND: 'EMBER_GROUND', GROUND_EDGE: 'EMBER_GROUND_EDGE', CLOUD: 'EMBER_CLOUD' };
-// Level thirty-four's polar night: the night's sky over the frost's snow.
-const POLAR = { ...NIGHT, GROUND: 'FROST_GROUND', GROUND_EDGE: 'FROST_GROUND_EDGE' };
-const THEMES = { dusk: DUSK, storm: STORM, frost: FROST, night: NIGHT, ember: EMBER, polar: POLAR };
+/** A sky, hill or ground colour for the level being played, where the camera is. */
 function tint(key) {
-  const C = CONFIG.COLOURS;
-  const map = level && THEMES[level.theme];
-  return map && map[key] ? C[map[key]] : C[key];
+  if (!level) return CONFIG.COLOURS[key];
+  return tintAt(level, camera.x, key, CONFIG);
 }
 
 /**
@@ -1097,6 +1083,76 @@ function drawOrbs() {
  * Crumbling planks: pale wood with cracks. Shaking before it goes, dropping
  * away once gone, and not drawn at all once it has fallen out of the level.
  */
+/**
+ * Snowdrifts: a soft white heap along the ground, lumpy on top, drawn over
+ * the ball so one rolling through is down in the snow.
+ */
+function drawDrifts() {
+  const C = CONFIG.COLOURS;
+  const H = CONFIG.DRIFT.H;
+  for (const d of level.drifts) {
+    ctx.beginPath();
+    ctx.moveTo(d.x - 20, d.y + 2);
+    for (let x = d.x - 20; x <= d.x + d.w + 20; x += 20) {
+      const edge = Math.min(1, Math.min(x - (d.x - 20), d.x + d.w + 20 - x) / 60);
+      const bump = Math.sin(x * 0.045) * 4 + Math.sin(x * 0.11) * 2;
+      ctx.lineTo(x, d.y - (H + bump) * edge);
+    }
+    ctx.lineTo(d.x + d.w + 20, d.y + 2);
+    ctx.closePath();
+    ctx.globalAlpha = 0.93;
+    ctx.fillStyle = C.DRIFT;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.DRIFT_EDGE;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // A soft blue shade along the foot of the heap.
+    ctx.fillStyle = C.DRIFT_SHADE;
+    ctx.fillRect(d.x - 10, d.y - 6, d.w + 20, 6);
+  }
+}
+
+/** Snowballs: a big white ball, rolling, with a few lumps that turn with it. */
+function drawSnowballs() {
+  const C = CONFIG.COLOURS;
+  // The heap each lane's snowballs roll out of.
+  for (const l of level.snowballs) {
+    const w = l.r * 1.8;
+    ctx.fillStyle = C.DRIFT;
+    ctx.strokeStyle = C.DRIFT_EDGE;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(l.x - w, l.y);
+    ctx.quadraticCurveTo(l.x - w * 0.5, l.y - l.r * 1.7, l.x, l.y - l.r * 1.6);
+    ctx.quadraticCurveTo(l.x + w * 0.5, l.y - l.r * 1.7, l.x + w, l.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  for (const b of level.snowballsAt()) {
+    if (b.r < 1) continue;
+    ctx.fillStyle = C.SNOWBALL_SHADE;
+    ctx.beginPath();
+    ctx.ellipse(b.x, b.y + b.r - 2, b.r * 0.9, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = C.SNOWBALL;
+    ctx.strokeStyle = C.SNOWBALL_EDGE;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = C.SNOWBALL_SHADE;
+    for (let k = 0; k < 3; k++) {
+      const a = b.spin + k * 2.1;
+      ctx.beginPath();
+      ctx.arc(b.x + Math.cos(a) * b.r * 0.55, b.y + Math.sin(a) * b.r * 0.55, b.r * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
 function drawCrumbles() {
   const C = CONFIG.COLOURS;
   const K = CONFIG.CRUMBLE;
@@ -1107,6 +1163,26 @@ function drawCrumbles() {
       y += c.drop;
       if (y > level.bounds.h) continue;
       ctx.globalAlpha = Math.max(0, 1 - c.t / 0.8);
+    }
+    if (c.thin) {
+      // Thin ice over water: pale and see-through, cracking as it shakes.
+      ctx.fillStyle = C.THIN_ICE;
+      ctx.strokeStyle = C.THIN_ICE_EDGE;
+      ctx.lineWidth = 2;
+      ctx.fillRect(x, y, c.w, c.h * 0.6);
+      ctx.strokeRect(x + 1, y + 1, c.w - 2, c.h * 0.6 - 2);
+      ctx.strokeStyle = C.THIN_ICE_CRACK;
+      ctx.beginPath();
+      const n = c.state === 'solid' ? 2 : 6;
+      for (let k = 0; k < n; k++) {
+        const cx = x + c.w * (0.15 + 0.7 * ((k * 0.37 + c.x * 0.001) % 1));
+        ctx.moveTo(cx, y + 2);
+        ctx.lineTo(cx + 8, y + c.h * 0.3);
+        ctx.lineTo(cx - 4, y + c.h * 0.6 - 2);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      continue;
     }
     ctx.fillStyle = C.CRUMBLE;
     ctx.strokeStyle = C.CRUMBLE_LINE;

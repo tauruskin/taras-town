@@ -464,6 +464,34 @@ export const CONFIG = {
     DROPS: 14,        // drawn spray drops in the column
   },
 
+  // Winter (levels thirty-five to thirty-eight).
+  //
+  // A snowdrift: deep snow lying on the ground. A ball rolling through it
+  // is held to MAX and loses anything faster at DRAG per second, but only
+  // while it touches the snow: a ball hopping across keeps its speed. So a
+  // drift under icicles, or before a gap, asks for hops, not a slog.
+  DRIFT: {
+    MAX: 150,         // px/s, the most a ball rolling in deep snow keeps
+    DRAG: 7,          // per s, how quickly faster speed is lost in it
+    H: 30,            // drawn height of the heap above the ground
+  },
+  // A snowball: rolls along the ground from `x` towards `to` on a clock, one
+  // every `period` seconds, and bursts at the end. It hurts; jump it. Its
+  // place is a sum of level time, the same on every try.
+  SNOWBALL: {
+    R: 26,            // radius
+    SPEED: 240,       // px/s, unless the level gives its own
+    FORGIVE: 6,       // px the ball may sink into it before it counts
+    GROW: 0.5,        // s a new one takes to roll out of its heap at full
+                      // size (it hurts only as much as it has grown), and
+                      // twice as fast it crumbles away at the end of its run
+  },
+  // A level whose weather changes as it goes (`skies`): each stretch's sky,
+  // ground and weather fade in over FADE px of the camera's travel.
+  SKIES: {
+    FADE: 900,
+  },
+
   // The boss of level thirty: a big horned beast that charges like a
   // charger, wears a crown of lamps, and can only be stomped while it is
   // dazed AND every lamp on its crown is lit. Three phases, one per stomp;
@@ -604,6 +632,7 @@ export const CONFIG = {
       21: 30, 22: 45, 23: 50, 24: 35, 25: 35,
       26: 50, 27: 50, 28: 55, 29: 70, 30: 100,
       31: 80, 32: 65, 33: 90, 34: 85,
+      35: 85, 36: 80, 37: 80, 38: 80,
     },
     // The running score during play, top-centre, clear of the hearts on the
     // left and the corner buttons on the right. Digits only.
@@ -1229,6 +1258,52 @@ export const CONFIG = {
     EMBER_GROUND: '#D9A35E',
     EMBER_GROUND_EDGE: '#9C6E3A',
     SPARK: 'rgba(255, 214, 120, 0.9)',
+    // Winter and the weather that changes along a level (35-38). Checked
+    // against IS_BALL like the skies above: blues and greys are bluer than
+    // they are red; the autumn oranges and the leaves have green well above
+    // blue.
+    AUTUMN_TOP: '#7C93B5',
+    AUTUMN_LOW: '#E9D9BE',
+    AUTUMN_SUN: '#FFE3A1',
+    AUTUMN_HILL_FARTHEST: '#B7AFA0',
+    AUTUMN_HILL_FAR: '#C9944A',
+    AUTUMN_HILL_NEAR: '#A7843A',
+    AUTUMN_GROUND: '#8FA04E',
+    AUTUMN_GROUND_EDGE: '#5F7034',
+    AUTUMN_CLOUD: '#EFE8DC',
+    LEAF_A: '#E8A23A',
+    LEAF_B: '#D8B640',
+    LEAF_C: '#B8862E',
+    RAIN_TOP: '#55657E',
+    RAIN_LOW: '#A9B5C4',
+    RAIN_SUN: '#D7DEE8',
+    RAIN_HILL_FARTHEST: '#8994A6',
+    RAIN_HILL_FAR: '#6E8A86',
+    RAIN_HILL_NEAR: '#5D7F62',
+    RAIN_CLOUD: '#8E9AAC',
+    RAIN: 'rgba(205, 220, 240, 0.55)',
+    BLIZZARD_TOP: '#8C9BB0',
+    BLIZZARD_LOW: '#E3E9F0',
+    BLIZZARD_SUN: '#F2F5FA',
+    BLIZZARD_HILL_FARTHEST: '#C8D2DE',
+    BLIZZARD_HILL_FAR: '#B4C2D2',
+    BLIZZARD_HILL_NEAR: '#DCE5EE',
+    BLIZZARD_CLOUD: '#CDD6E2',
+    BLIZZARD_HAZE: 'rgba(235, 242, 250, 0.22)',
+    SPRING_TOP: '#5FA8E8',
+    SPRING_LOW: '#D6F0FF',
+    SPRING_GROUND: '#7CC25E',
+    SPRING_GROUND_EDGE: '#4E8F3A',
+    PETAL: 'rgba(255, 236, 246, 0.9)',
+    DRIFT: '#F4F8FC',
+    DRIFT_EDGE: '#B9CFE2',
+    DRIFT_SHADE: 'rgba(160, 190, 220, 0.45)',
+    SNOWBALL: '#F7FAFD',
+    SNOWBALL_EDGE: '#9DB8D0',
+    SNOWBALL_SHADE: 'rgba(150, 180, 210, 0.5)',
+    THIN_ICE: 'rgba(205, 235, 250, 0.85)',
+    THIN_ICE_EDGE: '#8EC0DC',
+    THIN_ICE_CRACK: 'rgba(255, 255, 255, 0.95)',
     DIM: '#0B1E2A',      // what the screen dims towards during a deflate
     // The results panel. Every one of these was checked by hand against
     // IS_BALL in tests/browser/_helpers.mjs, which calls a pixel the ball when

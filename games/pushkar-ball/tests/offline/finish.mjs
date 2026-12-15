@@ -1170,6 +1170,16 @@ function runner16(level, lead, waits = []) {
       return want;
     }
     if (!ball.grounded) return want;
+    // Winter: hop across deep snow rather than wade, and jump a snowball
+    // rolling at the ball when it is the closing speed's worth of a third
+    // of a second away, so the ball is at the top of its jump as it passes.
+    if (level.drifts.some((d) => Math.abs(d.y - feet) < 40 && ball.x > d.x - 25 * lead && ball.x < d.x + d.w - 20)) want.jump = true;
+    for (const sb of level.snowballsAt()) {
+      if (Math.abs(sb.y + sb.r - feet) > 40) continue;
+      const rel = ball.vx - sb.dir * level.snowballs[sb.lane].speed;
+      const gap = sb.x - ball.x;
+      if (gap > 0 && rel > 60 && gap <= rel * 0.345 * lead) want.jump = true;
+    }
     const ahead = (x, d) => x - ball.x > 0 && x - ball.x < d * lead;
     if (edges.some(([x, y]) => ahead(x, 20) && Math.abs(y - feet) < 40)) want.jump = true;
     if (level.spikes.some((s) => ahead(s.x, 70) && Math.abs(s.y - feet) < 40)) want.jump = true;
@@ -1860,6 +1870,41 @@ const ROUTES = {
     { run: 11750 }, { to: 11850 }, { wait: geyserFrom(1), at: 11850 },
     { run: 12900 }, { hit: 't' }, { hop: 't' },
   ]),
+  // Level thirty-five: jump the snowballs, hop the drifts; wait out the
+  // gust over the first gap; the timer door; go with the gust over the wide
+  // gap; the timer fan to the high cave; cross the last ice in a calm.
+  35: (level, lead) => scripted(level, lead, [
+    { run: 3300 }, { to: 3400 }, { wait: calmFor(0, 1.6), at: 3400 },
+    { run: 6400 }, { hit: 't' }, { hop: 't' },
+    { run: 10000 }, { to: 10100 }, { wait: gustFrom(1), at: 10100 },
+    { run: 11050 }, { hop: 'f' }, { hit: 'f' },
+    { run: 15250 }, { to: 15300 }, { wait: calmFor(2, 2.9), at: 15300 },
+  ]),
+  // Level thirty-six: hop the drifts and jump the snowballs; keep rolling
+  // over thin ice; the hot spring up the cliff; hop through the drift under
+  // the icicles; wait out the gust; the timer door; the orbs.
+  36: (level, lead) => scripted(level, lead, [
+    { run: 6850 }, { to: 6930 }, { wait: geyserFrom(0), at: 6930 }, { fn: fanUp(7110, 460), at: 7110 },
+    { run: 10400 }, { to: 10500 }, { wait: calmFor(0, 1.6), at: 10500 },
+    { run: 13300 }, { hit: 't' }, { hop: 't' },
+  ]),
+  // Level thirty-seven: the snowballs, the orbs, the cave; wait for the hot
+  // springs to blow; hop under the icicles; the timer fan; the snowballs
+  // again; cross the ice into the wind in a calm.
+  37: (level, lead) => scripted(level, lead, [
+    { run: 6950 }, { to: 7050 }, { wait: geyserFrom(0), at: 7050 },
+    { run: 11150 }, { hop: 'f' }, { hit: 'f' },
+    { run: 15050 }, { to: 15100 }, { wait: calmFor(0, 2.9), at: 15100 },
+  ]),
+  // Level thirty-eight: hop the drifts, the cave, the snowballs; wait out
+  // the gust; the thin ice; the hot spring; the planks; the timer door;
+  // wait for the springs to blow; the orbs.
+  38: (level, lead) => scripted(level, lead, [
+    { run: 5500 }, { to: 5600 }, { wait: calmFor(0, 1.6), at: 5600 },
+    { run: 7750 }, { to: 7830 }, { wait: geyserFrom(0), at: 7830 }, { fn: fanUp(8010, 460), at: 8010 },
+    { run: 11200 }, { hit: 't' }, { hop: 't' },
+    { run: 12650 }, { to: 12750 }, { wait: geyserFrom(1), at: 12750 },
+  ]),
   28: (level, lead) => scripted(level, lead, [
     { run: 2900 }, { hit: 'a' }, { hop: 'a' }, { hop: 'b' }, { hit: 'b' },
     { run: 7550 }, { hit: 'p' }, { hop: 'p' }, { hop: 'q' }, { hit: 'q' }, { run: 11300 },
@@ -1949,7 +1994,7 @@ const DELAYS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5];
 // Levels sixteen to twenty count hearts too: runner16 is meant to get
 // through them without a scratch, so a heart lost is a jump that suits the
 // level no longer.
-const COUNTS_HEARTS = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]);
+const COUNTS_HEARTS = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38]);
 
 // Levels shown finishable by a person playing them, not by a route here.
 // Each entry is a deliberate, dated decision; a level only goes in this list

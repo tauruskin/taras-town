@@ -3,6 +3,7 @@
 // through the floor, a spawn inside a wall, geometry outside the bounds the
 // camera clamps to.
 const { CONFIG } = await import('../../js/config.js');
+const { THEMES } = await import('../../js/weather.js');
 const { Ball } = await import('../../js/player.js');
 const { LEVELS, loadLevel, revealPoint } = await import('../../js/levels.js');
 const { step } = await import('../../js/physics.js');
@@ -590,6 +591,57 @@ for (const data of LEVELS) {
   }
   console.log(`\nbelts, planks, fans and fliers: ${n} checked`);
   if (n === 0) fail('no belt, crumbling plank, fan or flier was found to check — this check measured nothing');
+}
+
+// --- winter: drifts, snowball runs and changing skies -------------------------
+{
+  const R = CONFIG.BALL.R;
+  let n = 0;
+  // Is there flat ground at height y all the way from x0 to x1?
+  const flatGround = (data, x0, x1, y) => (data.ground || []).some((line) => {
+    for (let i = 0; i + 1 < line.length; i++) {
+      const [ax, ay] = line[i], [bx, by] = line[i + 1];
+      if (ay === y && by === y && ax <= x0 && bx >= x1) return true;
+    }
+    return false;
+  });
+  const known = new Set(['hills', ...Object.keys(THEMES)]);
+  for (const data of LEVELS) {
+    const at = `level ${data.id}`;
+    for (const d of data.drifts || []) {
+      n++;
+      if (!(d.w > 0)) fail(`${at}: a drift at ${d.x} has no width`);
+      if (!flatGround(data, d.x, d.x + d.w, d.y)) fail(`${at}: the drift at ${d.x} is not on flat ground all the way across`);
+      if (data.spawn.x > d.x - R && data.spawn.x < d.x + d.w + R) fail(`${at}: the spawn is in a drift`);
+    }
+    for (const l of data.snowballs || []) {
+      n++;
+      const lo = Math.min(l.x, l.to), hi = Math.max(l.x, l.to);
+      const r = l.r ?? CONFIG.SNOWBALL.R;
+      if (!(l.period > 0) || l.x === l.to) fail(`${at}: the snowball run at ${l.x} has no period or no length`);
+      if (!flatGround(data, lo, hi, l.y)) fail(`${at}: the snowball run at ${l.x} is not on flat ground all the way`);
+      // Nobody is put down where a snowball rolls: not the spawn, not a checkpoint.
+      const near = (x) => x > lo - r - 100 && x < hi + r + 100;
+      if (near(data.spawn.x)) fail(`${at}: the spawn is on the snowball run at ${l.x}`);
+      for (const k of data.checkpoints || []) if (near(k.x) && Math.abs(k.y - l.y) < 3 * R) fail(`${at}: checkpoint ${k.x} is on the snowball run at ${l.x}`);
+      // Snowballs keep a jump's room between them: a ball landing from one
+      // must not land on the next.
+      const gap = l.period * (l.speed ?? CONFIG.SNOWBALL.SPEED);
+      if (gap < 600) fail(`${at}: the snowballs at ${l.x} come only ${gap.toFixed(0)}px apart`);
+    }
+    const skies = data.skies || [];
+    if (skies.length) {
+      n++;
+      if (skies[0].x !== 0) fail(`${at}: its first sky does not start at the level's start`);
+      for (let i = 1; i < skies.length; i++) {
+        if (!(skies[i].x >= skies[i - 1].x + CONFIG.SKIES.FADE)) fail(`${at}: sky ${i} starts before the one before it has faded in`);
+      }
+      for (const sk of skies) if (!known.has(sk.theme)) fail(`${at}: a sky has the unknown theme '${sk.theme}'`);
+      if (data.theme !== skies[0].theme) fail(`${at}: its theme '${data.theme}' is not its first sky '${skies[0].theme}'`);
+    }
+  }
+  console.log(`\ndrifts, snowball runs and changing skies: ${n} checked`);
+  if (n === 0) fail('no drift, snowball run or sky was found to check — this check measured nothing');
 }
 
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL LEVEL CHECKS PASSED');

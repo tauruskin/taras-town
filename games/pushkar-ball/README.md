@@ -670,6 +670,43 @@ name, and the skies' effects are drawn by `weather.js`:
   toggles, a geyser row, a timer race under the last icicles, and three orbs
   to the end.
 
+## Levels thirty-five to thirty-eight: weather that changes, and winter
+
+Four more long levels, each longer than twenty-nine. In these the weather
+changes as the ball goes: each level has a list of `skies`, and the sky, the
+hills, the ground and the weather fade from one to the next as the camera
+travels (`SKIES.FADE`). Five new skies join the old ones: an autumn
+afternoon with leaves blowing, rain, a winter's day with snow falling, a
+blizzard (white haze and snow driven sideways, harder while a gust blows),
+and spring with petals. Three winter things arrive, each in `config.js`:
+
+- **Snowdrifts** (`DRIFT`): deep snow heaped on the ground. A ball rolling in
+  it can go no faster than a wade, and loses its speed quickly; a ball hopping
+  across keeps it. Under icicles that matters: wade, and they catch you.
+- **Snowballs** (`SNOWBALL`): big balls that roll out of a snow heap one
+  after another on a fixed clock, along the ground at the ball, and crumble
+  at the end of their run. A touch costs a heart; jump them. A new one grows
+  out of its heap, so it never appears on top of the ball.
+- **Thin ice** (a crumbling plank with `thin: true`): drawn as pale cracked
+  ice over the water. It holds a ball rolling over it and gives way under one
+  that stops.
+
+- **35, the first snow.** Autumn, then rain over a gust and a plank bridge,
+  then the snow starts: the first drift and the first snowballs, a blizzard
+  over the gusts and the fan ledge, and a clear frosty evening along ice into
+  the wind.
+- **36, deep winter.** Snow all the way, a blizzard coming and going: drifts
+  and snowballs, an icicle cave on ice, thin ice, a hot spring up a cliff, a
+  long drift under icicles to hop through, a faster snowball run, a timer
+  door, orbs over a pit and thin ice again.
+- **37, the long winter night.** Stars and the aurora with two blizzards
+  blowing through: snowballs in the dark, orbs, an icicle cave, a row of hot
+  springs over a deep pit, icicles over a drift, thin ice, the fan up to the
+  high cave and another snowball run.
+- **38, the thaw.** A blizzard with drifts and an icicle cave, a still
+  winter's day with snowballs and thin ice, rain over a hot spring, planks, a
+  timer door and a row of springs, and the sun coming out on spring at the end.
+
 The level screen has four rows of ten tiles, room for forty levels.
 
 ## Levels are data

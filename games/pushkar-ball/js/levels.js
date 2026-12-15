@@ -3458,6 +3458,447 @@ export const LEVELS = [
       { x: 14300, y: 760 },
     ],
   },
+  // Level thirty-five, the first snow: the weather changes as the ball
+  // goes. An autumn afternoon with leaves blowing; rain over a gust and a
+  // plank bridge; a winter's day as the snow starts, with the first deep
+  // drift (rolling in it is slow, hopping across is not) and snowballs
+  // rolling down at the ball (jump them); a blizzard that blows with the
+  // gusts over the gap and the fan ledge; and a clear frosty evening under
+  // the aurora to finish, along ice into the wind.
+  {
+    id: 35,
+    theme: 'autumn',
+    skies: [
+      { x: 0, theme: 'autumn' },
+      { x: 3300, theme: 'rain' },
+      { x: 7500, theme: 'winter' },
+      { x: 11000, theme: 'blizzard' },
+      { x: 14800, theme: 'frost' },
+    ],
+    bounds: { w: 17400, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 17250, y: 760 },
+
+    ground: [
+      [[40, 760], [2200, 760]],
+      [[2400, 760], [3600, 760]],
+      [[3850, 760], [4600, 760]],
+      [[5200, 760], [10400, 760]],
+      [[10730, 760], [13500, 760]],
+      [[13700, 760], [17360, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 17360, y: 0, w: 40, h: 1080 },
+      { x: 6750, y: 360, w: 600, h: 200 },
+      { x: 11520, y: 460, w: 1600, h: 300 },
+      { x: 11900, y: 60, w: 900, h: 200 },
+      { x: 14120, y: 560, w: 600, h: 200 },
+    ],
+    icicles: [
+      { x: 6870, y: 560 },
+      { x: 7030, y: 560 },
+      { x: 7180, y: 560 },
+      { x: 7320, y: 560 },
+      { x: 12020, y: 260, floor: 460 },
+      { x: 12220, y: 260, floor: 460 },
+      { x: 12420, y: 260, floor: 460 },
+      { x: 12620, y: 260, floor: 460 },
+    ],
+    orbs: [],
+    geysers: [],
+    belts: [
+      { x: 5650, y: 760, w: 500, speed: -160 },
+    ],
+    ice: [
+      { x: 15500, y: 760, w: 800 },
+    ],
+    winds: [
+      { x: 3500, y: 760, w: 550, h: 400, dir: -1, period: 4, on: 2 },
+      { x: 10100, y: 760, w: 760, h: 400, dir: 1, period: 4, on: 2, phase: 0.5 },
+      { x: 15400, y: 760, w: 1000, h: 300, dir: -1, period: 5, on: 2 },
+    ],
+    portals: [],
+    pads: [
+      { x: 13900, y: 760, w: CONFIG.BOUNCE.W },
+    ],
+    breakables: [
+      { x: 2900, y: 560, w: 30, h: 200 },
+    ],
+    crumbles: [
+      { x: 4600, y: 760, w: 150 },
+      { x: 4750, y: 760, w: 150 },
+      { x: 4900, y: 760, w: 150 },
+      { x: 5050, y: 760, w: 150 },
+    ],
+    fans: [
+      { x: 11400, y: 760, w: 120, h: 440, needs: ['f'] },
+    ],
+    spikes: [
+      { x: 1750, y: 760, w: 90 },
+      { x: 14470, y: 560, w: 90 },
+    ],
+    senders: [
+      { id: 't', kind: 'timer', x: 6600, y: 760, face: 'left', time: 4 },
+      { id: 'f', kind: 'timer', x: 11150, y: 760, face: 'right', time: 4 },
+    ],
+    gates: [
+      { x: 7450, y: 560, w: 40, h: 200, needs: ['t'] },
+    ],
+    bridges: [],
+    platforms: [],
+    drifts: [
+      { x: 8000, y: 760, w: 500 },
+      { x: 16600, y: 760, w: 400 },
+    ],
+    snowballs: [
+      { x: 9750, to: 8750, y: 760, period: 3.6 },
+    ],
+    enemies: [
+      { kind: 'walker', x: 1050, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 12950, y: 460 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+    ],
+
+    checkpoints: [
+      { x: 5550, y: 760 },
+      { x: 9950, y: 760 },
+      { x: 15100, y: 760 },
+    ],
+  },
+  // Level thirty-six, deep winter: snow all the way, a blizzard coming and
+  // going. Drifts and snowball runs, an icicle cave on ice, thin ice over
+  // freezing water (keep rolling, or it gives way), a hot spring that lifts
+  // the ball up a cliff, a long drift under icicles (hop through it, or the
+  // icicles catch a ball wading slowly), a gust over a gap, a faster
+  // snowball run, a timer door, star orbs over a pit, and thin ice again.
+  {
+    id: 36,
+    theme: 'winter',
+    skies: [
+      { x: 0, theme: 'winter' },
+      { x: 4500, theme: 'blizzard' },
+      { x: 8500, theme: 'winter' },
+      { x: 11500, theme: 'blizzard' },
+      { x: 15800, theme: 'polar' },
+    ],
+    bounds: { w: 19000, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 18850, y: 760 },
+
+    ground: [
+      [[40, 760], [3100, 760]],
+      [[3300, 760], [5600, 760]],
+      [[6200, 760], [10700, 760]],
+      [[10950, 760], [14800, 760]],
+      [[15600, 760], [16400, 760]],
+      [[17000, 760], [18960, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 18960, y: 0, w: 40, h: 1080 },
+      { x: 3650, y: 360, w: 1150, h: 200 },
+      { x: 7200, y: 460, w: 1100, h: 300 },
+      { x: 7450, y: 60, w: 600, h: 200 },
+      { x: 9100, y: 300, w: 800, h: 200 },
+      { x: 13650, y: 360, w: 600, h: 200 },
+    ],
+    icicles: [
+      { x: 3780, y: 560 },
+      { x: 3970, y: 560 },
+      { x: 4160, y: 560 },
+      { x: 4350, y: 560 },
+      { x: 4540, y: 560 },
+      { x: 4700, y: 560 },
+      { x: 7570, y: 260, floor: 460 },
+      { x: 7750, y: 260, floor: 460 },
+      { x: 7930, y: 260, floor: 460 },
+      { x: 9200, y: 500 },
+      { x: 9360, y: 500 },
+      { x: 9520, y: 500 },
+      { x: 9680, y: 500 },
+      { x: 9840, y: 500 },
+      { x: 13770, y: 560 },
+      { x: 13930, y: 560 },
+      { x: 14080, y: 560 },
+      { x: 14220, y: 560 },
+    ],
+    orbs: [
+      { x: 14960, y: 615 },
+      { x: 15275, y: 615 },
+    ],
+    geysers: [
+      { x: 7050, y: 760, w: 120, h: 440, period: 4, on: 2 },
+    ],
+    belts: [],
+    ice: [
+      { x: 2600, y: 760, w: 500 },
+      { x: 3650, y: 760, w: 1150 },
+    ],
+    winds: [
+      { x: 10600, y: 760, w: 550, h: 400, dir: -1, period: 4, on: 2 },
+    ],
+    portals: [],
+    pads: [],
+    breakables: [],
+    crumbles: [
+      { x: 5600, y: 760, w: 150, thin: true },
+      { x: 5750, y: 760, w: 150, thin: true },
+      { x: 5900, y: 760, w: 150, thin: true },
+      { x: 6050, y: 760, w: 150, thin: true },
+      { x: 16400, y: 760, w: 150, thin: true },
+      { x: 16550, y: 760, w: 150, thin: true },
+      { x: 16700, y: 760, w: 150, thin: true },
+      { x: 16850, y: 760, w: 150, thin: true },
+    ],
+    fans: [],
+    spikes: [],
+    senders: [
+      { id: 't', kind: 'timer', x: 13500, y: 760, face: 'left', time: 4 },
+    ],
+    gates: [
+      { x: 14350, y: 560, w: 40, h: 200, needs: ['t'] },
+    ],
+    bridges: [],
+    platforms: [],
+    drifts: [
+      { x: 700, y: 760, w: 500 },
+      { x: 9050, y: 760, w: 900 },
+      { x: 18300, y: 760, w: 400 },
+    ],
+    snowballs: [
+      { x: 2450, to: 1450, y: 760, period: 3.4 },
+      { x: 13050, to: 11850, y: 760, period: 3.2, speed: 260 },
+    ],
+    enemies: [
+      { kind: 'walker', x: 17750, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+    ],
+
+    checkpoints: [
+      { x: 6650, y: 760 },
+      { x: 11500, y: 760 },
+      { x: 15950, y: 760 },
+    ],
+  },
+  // Level thirty-seven, the long winter night: under the stars and the
+  // aurora, with two blizzards blowing through. Snowballs in the dark, star
+  // orbs, an icicle cave, a row of hot springs over a deep pit (go the
+  // moment they blow), icicles over a drift, thin ice, the fan up to the
+  // high cave, another snowball run and ice into the wind.
+  {
+    id: 37,
+    theme: 'polar',
+    skies: [
+      { x: 0, theme: 'polar' },
+      { x: 6500, theme: 'blizzard' },
+      { x: 10500, theme: 'polar' },
+      { x: 13200, theme: 'blizzard' },
+      { x: 15800, theme: 'polar' },
+    ],
+    bounds: { w: 18000, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 17850, y: 760 },
+
+    ground: [
+      [[40, 760], [3000, 760]],
+      [[3800, 760], [4500, 760]],
+      [[4700, 760], [7200, 760]],
+      [[7900, 760], [9900, 760]],
+      [[10500, 760], [17960, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 17960, y: 0, w: 40, h: 1080 },
+      { x: 5050, y: 360, w: 1150, h: 200 },
+      { x: 8400, y: 300, w: 800, h: 200 },
+      { x: 11620, y: 460, w: 1600, h: 300 },
+      { x: 12000, y: 60, w: 900, h: 200 },
+    ],
+    icicles: [
+      { x: 5180, y: 560 },
+      { x: 5370, y: 560 },
+      { x: 5560, y: 560 },
+      { x: 5750, y: 560 },
+      { x: 5940, y: 560 },
+      { x: 6100, y: 560 },
+      { x: 8500, y: 500 },
+      { x: 8660, y: 500 },
+      { x: 8820, y: 500 },
+      { x: 8980, y: 500 },
+      { x: 9140, y: 500 },
+      { x: 12120, y: 260, floor: 460 },
+      { x: 12320, y: 260, floor: 460 },
+      { x: 12520, y: 260, floor: 460 },
+      { x: 12720, y: 260, floor: 460 },
+    ],
+    orbs: [
+      { x: 3160, y: 615 },
+      { x: 3475, y: 615 },
+    ],
+    geysers: [
+      ...[7200, 7433, 7666].map((x) => ({ x, y: 1000, w: 234, h: 540, period: 4.5, on: 2.5 })),
+    ],
+    belts: [],
+    ice: [
+      { x: 4000, y: 760, w: 500 },
+      { x: 5050, y: 760, w: 1150 },
+      { x: 15300, y: 760, w: 800 },
+    ],
+    winds: [
+      { x: 15200, y: 760, w: 1000, h: 300, dir: -1, period: 5, on: 2 },
+    ],
+    portals: [],
+    pads: [],
+    breakables: [],
+    crumbles: [
+      { x: 9900, y: 760, w: 150, thin: true },
+      { x: 10050, y: 760, w: 150, thin: true },
+      { x: 10200, y: 760, w: 150, thin: true },
+      { x: 10350, y: 760, w: 150, thin: true },
+    ],
+    fans: [
+      { x: 11500, y: 760, w: 120, h: 440, needs: ['f'] },
+    ],
+    spikes: [
+      { x: 16850, y: 760, w: 90 },
+    ],
+    senders: [
+      { id: 'f', kind: 'timer', x: 11250, y: 760, face: 'right', time: 4 },
+    ],
+    gates: [],
+    bridges: [],
+    platforms: [],
+    drifts: [
+      { x: 8350, y: 760, w: 900 },
+      { x: 17200, y: 760, w: 500 },
+    ],
+    snowballs: [
+      { x: 2650, to: 1650, y: 760, period: 3.5 },
+      { x: 14850, to: 13850, y: 760, period: 3.3, speed: 250 },
+    ],
+    enemies: [
+      { kind: 'walker', x: 1050, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 13050, y: 460 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+    ],
+
+    checkpoints: [
+      { x: 6650, y: 760 },
+      { x: 10950, y: 760 },
+      { x: 16450, y: 760 },
+    ],
+  },
+  // Level thirty-eight, the thaw: winter giving way to spring. It starts in
+  // a blizzard with drifts and an icicle cave, the snow eases to a still
+  // winter's day with snowballs and thin ice, the snow turns to rain over a
+  // hot spring, a plank bridge, a timer door and a row of springs over a
+  // pit, and the sun comes out on spring at the end.
+  {
+    id: 38,
+    theme: 'blizzard',
+    skies: [
+      { x: 0, theme: 'blizzard' },
+      { x: 3200, theme: 'winter' },
+      { x: 7000, theme: 'rain' },
+      { x: 12500, theme: 'spring' },
+    ],
+    bounds: { w: 17800, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 17650, y: 760 },
+
+    ground: [
+      [[40, 760], [1800, 760]],
+      [[2000, 760], [5800, 760]],
+      [[6050, 760], [6800, 760]],
+      [[7400, 760], [10200, 760]],
+      [[10800, 760], [12900, 760]],
+      [[13600, 760], [14400, 760]],
+      [[15200, 760], [17760, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 17760, y: 0, w: 40, h: 1080 },
+      { x: 2350, y: 360, w: 1150, h: 200 },
+      { x: 8100, y: 460, w: 1100, h: 300 },
+      { x: 8350, y: 60, w: 600, h: 200 },
+      { x: 11550, y: 360, w: 600, h: 200 },
+    ],
+    icicles: [
+      { x: 2480, y: 560 },
+      { x: 2670, y: 560 },
+      { x: 2860, y: 560 },
+      { x: 3050, y: 560 },
+      { x: 3240, y: 560 },
+      { x: 3400, y: 560 },
+      { x: 8470, y: 260, floor: 460 },
+      { x: 8650, y: 260, floor: 460 },
+      { x: 8830, y: 260, floor: 460 },
+      { x: 11670, y: 560 },
+      { x: 11830, y: 560 },
+      { x: 11980, y: 560 },
+      { x: 12120, y: 560 },
+    ],
+    orbs: [
+      { x: 14560, y: 615 },
+      { x: 14875, y: 615 },
+    ],
+    geysers: [
+      { x: 7950, y: 760, w: 120, h: 440, period: 4, on: 2 },
+      ...[12900, 13133, 13366].map((x) => ({ x, y: 1000, w: 234, h: 540, period: 4.5, on: 2.5 })),
+    ],
+    belts: [
+      { x: 15550, y: 760, w: 500, speed: -160 },
+    ],
+    ice: [
+      { x: 1300, y: 760, w: 500 },
+      { x: 2350, y: 760, w: 1150 },
+    ],
+    winds: [
+      { x: 5700, y: 760, w: 550, h: 400, dir: -1, period: 4, on: 2 },
+    ],
+    portals: [],
+    pads: [],
+    breakables: [],
+    crumbles: [
+      { x: 6800, y: 760, w: 150, thin: true },
+      { x: 6950, y: 760, w: 150, thin: true },
+      { x: 7100, y: 760, w: 150, thin: true },
+      { x: 7250, y: 760, w: 150, thin: true },
+      { x: 10200, y: 760, w: 150 },
+      { x: 10350, y: 760, w: 150 },
+      { x: 10500, y: 760, w: 150 },
+      { x: 10650, y: 760, w: 150 },
+    ],
+    fans: [],
+    spikes: [
+      { x: 17350, y: 760, w: 90 },
+    ],
+    senders: [
+      { id: 't', kind: 'timer', x: 11400, y: 760, face: 'left', time: 4 },
+    ],
+    gates: [
+      { x: 12250, y: 560, w: 40, h: 200, needs: ['t'] },
+    ],
+    bridges: [],
+    platforms: [],
+    drifts: [
+      { x: 700, y: 760, w: 500 },
+    ],
+    snowballs: [
+      { x: 4950, to: 3950, y: 760, period: 3.6 },
+    ],
+    enemies: [
+      { kind: 'walker', x: 16650, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+    ],
+
+    checkpoints: [
+      { x: 5250, y: 760 },
+      { x: 9750, y: 760 },
+      { x: 14050, y: 760 },
+    ],
+  },
 ];
 
 /**
@@ -3682,6 +4123,7 @@ function makeCrumble(d) {
   const c = {
     x: d.x, y: d.y, w: d.w, h: K.H,
     crumble: true,
+    thin: !!d.thin,   // thin ice over water (winter): the same, drawn as ice
     state: 'solid',   // 'solid' | 'shake' | 'gone'
     t: 0,             // seconds in the current state
     drop: 0,          // drawn: how far the falling plank has dropped
@@ -4026,6 +4468,19 @@ class Level {
     this.geysers = (data.geysers || []).map((d) => ({
       x: d.x, y: d.y, w: d.w, h: d.h, period: d.period, on: d.on, phase: d.phase || 0,
     }));
+    // Winter (levels thirty-five on). A drift is deep snow on the ground,
+    // `w` wide with its ground at `y`: not a collider, it only slows a ball
+    // rolling in it (inDrift). A snowball lane rolls one snowball after
+    // another from `x` to `to` along ground at `y` (snowballsAt): a hazard.
+    // `skies` are the stretches of weather along the level, read by
+    // weather.js's skyAt; the level's own `theme` is the first stretch's.
+    this.drifts = (data.drifts || []).map((d) => ({ x: d.x, y: d.y, w: d.w }));
+    this.snowballs = (data.snowballs || []).map((d) => ({
+      x: d.x, to: d.to, y: d.y, r: d.r ?? CONFIG.SNOWBALL.R,
+      speed: d.speed ?? CONFIG.SNOWBALL.SPEED, period: d.period, phase: d.phase || 0,
+    }));
+    this.skies = (data.skies || []).map((d) => ({ ...d }));
+    if (this.skies.length && !this.theme) this.theme = this.skies[0].theme;
 
     // Pads above must stay ordered before this loop (see the comment there)
     // — moving them after it would silently un-launch any pad flush with
@@ -4405,6 +4860,20 @@ class Level {
     return null;
   }
 
+  /** Is this body down in a snowdrift: touching the snow lying on its ground? */
+  inDrift(body) {
+    for (const d of this.drifts) {
+      if (body.x < d.x || body.x > d.x + d.w) continue;
+      if (body.y + body.r > d.y - CONFIG.DRIFT.H && body.y - body.r < d.y) return true;
+    }
+    return false;
+  }
+
+  /** Every snowball rolling at level time `t` (default now), with where it is. */
+  snowballsAt(t = this.time) {
+    return snowballsAt(this.snowballs, t);
+  }
+
   /**
    * Which way, and how hard, the wind pushes this body right now: a signed
    * px/s^2, or 0 when no stretch it is in is blowing. A stretch is its `w`
@@ -4555,6 +5024,12 @@ class Level {
       const box = this.icicleBox(ic);
       if (box && circleHitsBox(body.x, body.y, body.r, box)) return body.x >= ic.x ? 1 : -1;
     }
+    // Snowballs, rolling.
+    const SF = CONFIG.SNOWBALL.FORGIVE;
+    for (const b of this.snowballsAt()) {
+      const reach = b.r + body.r - SF;
+      if ((body.x - b.x) ** 2 + (body.y - b.y) ** 2 < reach * reach) return body.x >= b.x ? 1 : -1;
+    }
     // The boss's falling stones and shockwaves, which outlive its crash.
     if (this.boss) {
       const h = this.boss.hurtsAt(body);
@@ -4673,6 +5148,31 @@ export function windState(w, t, cfg) {
 export function geyserState(g, t, cfg) {
   const s = windState(g, t, { WIND: { WARN: cfg.GEYSER.WARN } });
   return s;
+}
+
+/**
+ * Where every snowball of these lanes is at level time `t`: { x, y, r, spin,
+ * lane }. A lane sends one off from `x` every `period` seconds (shifted by
+ * `phase`, a fraction of it), rolling at `speed` towards `to` and gone when it
+ * gets there. Pure arithmetic of `t`, so the drawing, the hit test and the
+ * routes in finish.mjs all read the same snowballs.
+ */
+export function snowballsAt(lanes, t) {
+  const out = [];
+  lanes.forEach((l, lane) => {
+    const len = Math.abs(l.to - l.x);
+    const dir = Math.sign(l.to - l.x) || -1;
+    const travel = len / l.speed;
+    const age0 = ((((t / l.period + l.phase) % 1) + 1) % 1) * l.period;
+    const G = CONFIG.SNOWBALL.GROW;
+    for (let age = age0; age < travel; age += l.period) {
+      const d = age * l.speed;
+      // Grows out of its heap, crumbles at the far end.
+      const r = l.r * Math.max(0, Math.min(1, age / G, (travel - age) * 2 / G));
+      out.push({ x: l.x + dir * d, y: l.y - r, r, spin: dir * d / l.r, lane, age, dir });
+    }
+  });
+  return out;
 }
 
 /** Is a boss gate open: 'fight' while the boss is not fighting, 'won' once it is beaten. */
