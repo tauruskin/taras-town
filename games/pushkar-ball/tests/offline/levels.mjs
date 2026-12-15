@@ -546,5 +546,50 @@ for (const data of LEVELS) {
   }
 }
 
+// --- belts, crumbling planks, fans and fliers: in the level, and sensible ---
+//
+// Levels sixteen on. A belt that does not move, a plank or fan outside the
+// world, or a flier whose float takes it out of the world or over the spawn
+// is an authoring mistake that finish.mjs would only catch as a failed run.
+{
+  const R = CONFIG.BALL.R;
+  let n = 0;
+  const inside = (data, x, y) => x >= 0 && x <= data.bounds.w && y >= 0 && y <= data.bounds.h;
+  for (const data of LEVELS) {
+    const at = `level ${data.id}`;
+    for (const b of data.belts || []) {
+      n++;
+      if (!b.w || b.w <= 0) fail(`${at}: a belt at ${b.x} has no width`);
+      if ((b.speed ?? CONFIG.BELT.SPEED) === 0) fail(`${at}: the belt at ${b.x} does not move`);
+      if (!inside(data, b.x, b.y) || !inside(data, b.x + b.w, b.y)) fail(`${at}: the belt at ${b.x} is outside the level`);
+    }
+    for (const c of data.crumbles || []) {
+      n++;
+      if (!c.w || c.w <= 0) fail(`${at}: a crumbling plank at ${c.x} has no width`);
+      if (!inside(data, c.x, c.y) || !inside(data, c.x + c.w, c.y)) fail(`${at}: the crumbling plank at ${c.x} is outside the level`);
+      if (Math.abs(data.spawn.x - (c.x + c.w / 2)) < c.w / 2 + R && Math.abs(data.spawn.y - c.y) < 3 * R) fail(`${at}: the spawn is on a crumbling plank`);
+      for (const k of data.checkpoints || []) {
+        if (k.x > c.x - R && k.x < c.x + c.w + R && Math.abs(k.y - c.y) < 2 * R) fail(`${at}: checkpoint ${k.x},${k.y} is on a crumbling plank`);
+      }
+    }
+    for (const f of data.fans || []) {
+      n++;
+      if (!(f.h > CONFIG.FAN.FADE)) fail(`${at}: the fan at ${f.x} has less air (${f.h}) than its fade (${CONFIG.FAN.FADE})`);
+      if (!inside(data, f.x, f.y) || !inside(data, f.x + f.w, f.y - f.h)) fail(`${at}: the fan at ${f.x} or its air is outside the level`);
+    }
+    for (const e of (data.enemies || []).filter((q) => q.kind === 'flier')) {
+      n++;
+      const dist = e.dist ?? CONFIG.ENEMY.FLIER.DIST;
+      const r = CONFIG.ENEMY.FLIER.R;
+      const xs = e.axis === 'x' ? [e.x - dist, e.x + dist] : [e.x, e.x];
+      const ys = e.axis === 'x' ? [e.y, e.y] : [e.y - dist, e.y + dist];
+      if (!inside(data, xs[0] - r, ys[0] - r) || !inside(data, xs[1] + r, ys[1] + r)) fail(`${at}: the flier at ${e.x},${e.y} floats out of the level`);
+      if (data.spawn.x > xs[0] - r - 200 && data.spawn.x < xs[1] + r + 200) fail(`${at}: the flier at ${e.x} floats within 200 of the spawn`);
+    }
+  }
+  console.log(`\nbelts, planks, fans and fliers: ${n} checked`);
+  if (n === 0) fail('no belt, crumbling plank, fan or flier was found to check — this check measured nothing');
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL LEVEL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

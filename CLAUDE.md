@@ -326,6 +326,15 @@ is in its own README; these are the things to know before touching it.
   the level data, `CONFIG.ENEMY.CHARGER.SEE` otherwise), so ask the loaded
   enemy for it and never the config. An aimed popper's `range` and `flight`
   are the same: level 13's room B popper flies 0.72 s, not config's 1.1.
+- **Belts, crumbling planks and fans (levels 16-20) are built before the
+  ground**, like pads, so one laid flush in a floor wins the colinear tie. A
+  belt and a crumbling plank are carriers and carry all four `dx`/`dy`/`vx`/
+  `vy` fields; a plank's are always zero. Crumbling planks all come back on a
+  respawn (`level.resetCrumbles`), so a plank bridge is never left broken. A
+  fan only eases the ball's `vy` (`level.fanTarget`), in `player.js` before
+  the move. A flier is the one enemy that comes back after a pop
+  (`RETURN`, never on top of the ball), because its gaps cannot be crossed
+  without it. Routes for these levels are `runner16` in `finish.mjs`.
 - **A crate flips a shell by kicking the shell out from under it**, not by
   sliding the crate off. The shell is not a collider, so the crate lands on
   the floor through it; moving the shell through `physics.step` leaves the

@@ -665,6 +665,100 @@ export function makeShell(e, cfg) {
   return s;
 }
 
+const FLIER = {
+  fly: {
+    update(f, dt, level) {
+      f.place(level ? level.time : 0);
+    },
+  },
+  popped: {
+    update(f, dt, level, cfg) {
+      const F = cfg.ENEMY.FLIER;
+      f.place(level ? level.time : 0);
+      if (f.stateT < F.RETURN) return;
+      const b = level && level.ball;
+      if (b && Math.abs(b.x - f.x) < F.RETURN_CLEAR && Math.abs(b.y - f.y) < F.RETURN_CLEAR) return;
+      f.alive = true;
+      f.returnT = F.PUFF_TIME;
+      return 'fly';
+    },
+  },
+};
+
+/**
+ * Flier: a winged bug floating on a sine of level time — the same reason
+ * platforms do, so it is where it was on every attempt. It never touches the
+ * ground and uses nothing in the world: it presses no button, weighs no
+ * plate, holds no gate. Touched from the side it hurts like any enemy;
+ * stomped, it pops and throws the ball a whole jump high (STOMP_BOUNCE), so a
+ * row of them is a way across. A popped one comes back once RETURN has passed
+ * and the ball is RETURN_CLEAR away from where it now floats.
+ *
+ * @param e   level data: { x, y, axis?: 'x'|'y', dist?, period?, phase? } — x, y
+ *            is the middle of its float
+ */
+export function makeFlier(e, cfg) {
+  const F = cfg.ENEMY.FLIER;
+  const f = {
+    kind: 'flier',
+    popShade: { fill: 'FLIER_POP', edge: 'FLIER_POP_EDGE' },
+    alive: true,
+    r: F.R,
+    x: e.x,
+    y: e.y,
+    vx: 0,
+    vy: 0,
+    dir: 1,
+    home: { x: e.x, y: e.y },
+    axis: e.axis || 'y',
+    dist: e.dist ?? F.DIST,
+    period: e.period ?? F.PERIOD,
+    phase: e.phase || 0,
+    grounded: false,
+    returnT: 0,
+    state: 'fly',
+    stateT: 0,
+    stompBounce: F.STOMP_BOUNCE,
+    presses: false,
+    blocks: false,
+    heavy: false,
+
+    /** Put it where its float has it at level time `t`, facing the way it goes. */
+    place(t) {
+      const a = (t / f.period + f.phase) * Math.PI * 2;
+      const off = Math.sin(a) * f.dist;
+      const v = Math.cos(a);
+      f.x = f.home.x + (f.axis === 'x' ? off : 0);
+      f.y = f.home.y + (f.axis === 'y' ? off : 0);
+      if (f.axis === 'x' && Math.abs(v) > 1e-6) f.dir = v > 0 ? 1 : -1;
+    },
+
+    /** A respawn: alive, floating, nothing carried over. */
+    reset() {
+      f.alive = true;
+      f.returnT = 0;
+      enterState(f, FLIER, 'fly');
+    },
+
+    update(dt, t, level, cfg) {
+      if (!f.alive && f.state !== 'popped') enterState(f, FLIER, 'popped');
+      f.returnT = Math.max(0, f.returnT - dt);
+      runStates(f, FLIER, dt, level, cfg);
+    },
+
+    box() {
+      return { x: f.x - f.r, y: f.y - f.r, w: f.r * 2, h: f.r * 2 };
+    },
+
+    /** A flier never throws anything. */
+    activeProjectile() {
+      return null;
+    },
+  };
+  f.place(0);
+  return f;
+}
+
 /**
  * Which alive enemy this body is touching, or null.
  *
@@ -707,6 +801,7 @@ export function drawEnemies(ctx, enemies, time, cfg) {
     if (e.kind === 'popper') drawPopper(ctx, e, cfg);
     else if (e.kind === 'charger') drawCharger(ctx, e, time, cfg);
     else if (e.kind === 'shell') drawShell(ctx, e, time, cfg);
+    else if (e.kind === 'flier') drawFlier(ctx, e, time, cfg);
     else drawSpikyBody(ctx, e, cfg);
   }
   for (const e of enemies) {
@@ -717,6 +812,53 @@ export function drawEnemies(ctx, enemies, time, cfg) {
     if (!e.alive || e.kind !== 'popper') continue;
     const p = e.activeProjectile(time);
     if (p) drawProjectile(ctx, p, cfg);
+  }
+}
+
+/**
+ * A flier: a round amber bug with dark stripes and two beating wings, and the
+ * same angry face every enemy wears. No sting and nothing held (CLAUDE.md).
+ */
+function drawFlier(ctx, e, time, cfg) {
+  const C = cfg.COLOURS;
+  const F = cfg.ENEMY.FLIER;
+  const beat = Math.sin(time * F.FLAP * Math.PI * 2);
+  ctx.fillStyle = C.FLIER_WING;
+  ctx.strokeStyle = C.FLIER_EDGE;
+  ctx.lineWidth = 1.5;
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.translate(e.x + side * e.r * 0.35, e.y - e.r * 0.75);
+    ctx.rotate(side * (0.5 + 0.35 * beat));
+    ctx.beginPath();
+    ctx.ellipse(side * e.r * 0.45, -e.r * 0.25, e.r * 0.62, e.r * 0.32, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+  ctx.fillStyle = C.FLIER_BODY;
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = C.FLIER_STRIPE;
+  for (const k of [0.45, 0.8]) ctx.fillRect(e.x - e.r, e.y + e.r * k - e.r * 0.12, e.r * 2, e.r * 0.2);
+  ctx.restore();
+  ctx.strokeStyle = C.FLIER_EDGE;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+  ctx.stroke();
+  drawAngryFace(ctx, e.x, e.y - e.r * 0.15, e.r * 0.55, cfg);
+  if (e.returnT > 0) {
+    ctx.globalAlpha = e.returnT / F.PUFF_TIME;
+    ctx.strokeStyle = C.FLIER_POP;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.r * (1.6 - 0.6 * e.returnT / F.PUFF_TIME), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 }
 

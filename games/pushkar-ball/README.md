@@ -16,7 +16,7 @@ else from them — no artwork, no names, no level layouts.
 
 ## What is here, and what is not
 
-**Fifteen levels**, chosen from a level-select screen rather than played in a
+**Twenty levels**, chosen from a level-select screen rather than played in a
 fixed order: level one is always open, and finishing a level opens the next
 one. A tile shows its level's number, a star once it is finished, a highlight
 on the one open tile not yet finished, and an unresponsive padlock on anything
@@ -101,8 +101,8 @@ when one does.
 |---|---|---|
 | `js/config.js` | every tunable number and colour | never |
 | `js/physics.js` | segments, the broad-phase grid, circle-vs-segment resolution, the step, and the two box questions a crate asks | never |
-| `js/levels.js` | the level data, the loader that expands it, moving platforms, crates | never |
-| `js/enemies.js` | walker, roller, popper (fixed or aimed), charger and shell; the state-machine shape every new enemy is written in | update never; drawing on a canvas handed in |
+| `js/levels.js` | the level data, the loader that expands it, moving platforms, crates, belts, crumbling planks and fans | never |
+| `js/enemies.js` | walker, roller, popper (fixed or aimed), charger, shell and flier; the state-machine shape every new enemy is written in | update never; drawing on a canvas handed in |
 | `js/circuits.js` | wiring: plates, buttons, timers, the AND/NOT needs, and the drawing of lamps, wires and bridges | canvas only, handed in |
 | `js/player.js` | the ball: acceleration, friction, jump, coyote time, buffering, spin, pushing, respawning | never |
 | `js/camera.js` | follow with lookahead and a vertical deadzone, clamped to the level | never |
@@ -472,6 +472,52 @@ a bracket facing the popper, and the ball waits at its foot.
 
 Each level's header comment in `js/levels.js` has its numbers and where each
 came from.
+
+## Levels sixteen to twenty
+
+Four new things, one level each to learn it and a last level with all four.
+Levels eighteen to twenty are at dusk (`theme: 'dusk'`, the `DUSK_` colours):
+the same world in evening light, so the second half of the game looks new.
+
+- **Belts** (`belts`, `CONFIG.BELT`): a strip of ground that carries whatever
+  stands on it, right or left (`speed`, negative for left). A belt is a
+  carrier like a moving platform, built before the ground so a belt laid flush
+  in a floor wins the tie. Rolling with one is fast; rolling against one is
+  slow, and a walker on the far side has to be timed. A jump off a belt does
+  not keep the belt's speed when right is held (the ball's top speed caps it),
+  so a gap after a belt is a normal gap.
+- **Crumbling planks** (`crumbles`, `CONFIG.CRUMBLE`): pale planks that shake
+  for `SHAKE` seconds once the ball stands on them, then drop. Keep rolling and
+  they hold; stop and they go. A plank comes back `BACK` seconds later once the
+  ball is not near it, and every plank comes back at once on a respawn, so a
+  plank bridge can never be left broken.
+- **Fans** (`fans`, `CONFIG.FAN`): a grate in the floor and a column of air
+  `h` tall above it. In the air the ball's fall is eased towards a lift that
+  fades out over the top `FADE`, so the ball rises and hovers a little under
+  the top. Each fan stands right against the foot of a wall, so holding right
+  rides the ball up the wall and over it. The air must reach about 120 above
+  the wall's top for the ball to roll off onto it.
+- **Fliers** (`kind: 'flier'`, `CONFIG.ENEMY.FLIER`): an angry striped bug that
+  floats up and down (or side to side with `axis: 'x'`) on a sine of level
+  time. Rolled into, it hurts like any enemy; stomped, it pops and throws the
+  ball up much higher than a walker does (`STOMP_BOUNCE`), which is how its
+  gaps are crossed — a gap too wide to jump with a flier over it. A popped
+  flier comes back after `RETURN` seconds, once the ball is not within
+  `RETURN_CLEAR`, so the gap can always be tried again.
+
+- **16, belts.** Belts forwards and backwards, a pad and a wall, spikes and a
+  walker.
+- **17, crumbling planks.** Plank bridges over pits, a rising stair of wide
+  planks, and walkers and spikes between them.
+- **18, fans.** Ride the air up a cliff, down into a shaft and out of it, up a
+  stair of two fans, and a last one to the flag.
+- **19, fliers.** Stomp a flier over a gap, two in a row over a wider one, and
+  roll under a high one that floats side to side.
+- **20, all together.** A belt into a pad, plank stairs, a fan out of a shaft,
+  a flier gap and a backwards belt into a plank bridge.
+
+Players who had finished level fifteen before these were added find level
+sixteen open: `save.js` opens the level after the furthest one finished.
 
 ## Levels are data
 

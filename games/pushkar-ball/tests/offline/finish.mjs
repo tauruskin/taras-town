@@ -1092,6 +1092,98 @@ function route15(level, lead, opts = {}) {
 //
 // Keyed by level id. Each takes the loaded level and a lead, and returns the
 // per-step driver.
+// --- levels sixteen to twenty: belts, crumbling planks, fans, fliers --------
+
+/**
+ * How fast a walker is going right now, from his own data: his x is
+ * home + amplitude * sin(t * speed), so his speed is the derivative of that.
+ */
+function walkerSpeed(level, e, t) {
+  const W = CONFIG.ENEMY.WALKER;
+  const d = level.data.enemies.find((q) => q.kind === 'walker' && Math.abs(q.y - e.y) < 1 &&
+    Math.abs(q.x - (e.x - q.amplitude * Math.sin(t * (q.speed ?? W.SPEED)))) < 1);
+  if (!d) return 0;
+  const sp = d.speed ?? W.SPEED;
+  return d.amplitude * sp * Math.cos(t * sp);
+}
+
+/**
+ * The runner for levels sixteen to twenty. Like runner(): roll right and jump
+ * a little before a gap edge, spike patch, low wall or enemy ahead, with
+ * `lead` making it early or late. Three things are new:
+ *
+ *  - A crumbling plank's far end is a gap edge too, when nothing carries on
+ *    from it, so a plank bridge into a pit is jumped like any other.
+ *  - A walker is jumped only while the ball is closing on him fast enough,
+ *    and at a distance that suits that speed. On a backwards belt, or with
+ *    the walker coming the same way, it backs off and waits instead, which
+ *    is what a child learns to do after one bump.
+ *  - `waits` are flier crossings: a gap too wide to jump, with a flier over
+ *    it to bounce off. The route stops at `at`, waits for the flier's float
+ *    (its phase, 0 to 1) to come round into [lo, hi], then runs and jumps at
+ *    `jx`. The windows were found by trying every fiftieth of the float at
+ *    each lead; each is the middle of a run of phases where all three leads
+ *    got across, so a thumb a little early or late still makes it.
+ */
+function runner16(level, lead, waits = []) {
+  const R = CONFIG.BALL.R;
+  const lines = level.data.ground || [];
+  const starts = [...lines.map((l) => l[0]), ...level.crumbles.map((c) => [c.x, c.y])];
+  const ends = [...lines.map((l) => l[l.length - 1]), ...level.crumbles.map((c) => [c.x + c.w, c.y])];
+  const edges = ends.filter(([x, y]) => !starts.some(([sx, sy]) => Math.abs(sx - x) < 1 && Math.abs(sy - y) < 1));
+  // How far ahead of a walker to jump, per unit of closing speed: measured
+  // so the ball clears him at 70% to 130% of the chosen lead.
+  const k = 0.345 + 0.08 * (lead - 1) / 0.3;
+  const state = waits.map(() => ({ go: false, done: false }));
+  return (ball) => {
+    for (const [i, w] of waits.entries()) {
+      const s = state[i];
+      if (s.done || ball.x < w.from) continue;
+      if (ball.x > w.past) { s.done = true; continue; }
+      const e = level.enemies[w.flier];
+      const f = ((level.time / e.period + e.phase) % 1 + 1) % 1;
+      if (!s.go) {
+        if (Math.abs(ball.x - w.at) < 30 && Math.abs(ball.vx) < 60 && f >= w.lo && f <= w.hi) s.go = true;
+        else return ball.x < w.at - 20 ? { right: true } : ball.x > w.at + 20 ? { left: true } : {};
+      }
+      return { right: true, jump: ball.grounded && ball.x > w.jx - 20 * lead && ball.x < w.jx + 5 };
+    }
+
+    const want = { right: true };
+    const feet = ball.y + R;
+    const walker = level.enemies
+      .filter((e) => e.alive && e.kind === 'walker' && Math.abs(e.y - ball.y) < 60 && e.x - ball.x > -10 && e.x - ball.x < 500)
+      .sort((a, b) => a.x - b.x)[0];
+    // A spike or a gap between the ball and the walker comes first.
+    const between = (x) => walker && x > ball.x && x < walker.x - walker.r;
+    const blocked = walker && (level.spikes.some((sp) => between(sp.x + sp.w) && Math.abs(sp.y - feet) < 40) ||
+      edges.some(([x, y]) => between(x) && Math.abs(y - feet) < 40));
+    if (walker && ball.grounded && !blocked) {
+      const gap = walker.x - ball.x;
+      const carry = ball.platform && ball.platform.belt ? ball.platform.speed : 0;
+      const vw = walkerSpeed(level, walker, level.time);
+      if (CONFIG.MAX_SPEED + carry - vw < 250) return gap < 320 ? { left: true } : {};
+      const rel = ball.vx + carry - vw;
+      if (gap < 100 && rel < 200) return { left: true };
+      if (rel >= 200 && gap <= rel * k) return { right: true, jump: true };
+      return want;
+    }
+    if (!ball.grounded) return want;
+    const ahead = (x, d) => x - ball.x > 0 && x - ball.x < d * lead;
+    if (edges.some(([x, y]) => ahead(x, 20) && Math.abs(y - feet) < 40)) want.jump = true;
+    if (level.spikes.some((s) => ahead(s.x, 70) && Math.abs(s.y - feet) < 40)) want.jump = true;
+    for (const e of level.enemies) {
+      if (!e.alive || e.kind === 'walker') continue;
+      // A flier floating clear over the ball's head is rolled under.
+      if (e.kind === 'flier' && e.y + e.r < ball.y - R - 10) continue;
+      if (e.kind !== 'flier' && Math.abs(e.y - ball.y) > 80) continue;
+      if (ahead(e.x, 70)) want.jump = true;
+    }
+    if (level.walls.some((w) => w.h < level.bounds.h && ahead(w.x, 40) && ball.y > w.y && w.y > ball.y - 260)) want.jump = true;
+    return want;
+  };
+}
+
 const ROUTES = {
   // Level one: run, then stop at the last gap, wait for the platform, ride it
   // across and hop up to the ledge. Nothing but the platform reaches that
@@ -1453,6 +1545,23 @@ const ROUTES = {
 
   // Level fifteen: see route15.
   15: (level, lead) => route15(level, lead),
+
+  // Levels sixteen to twenty: see runner16. Sixteen to eighteen and twenty
+  // are run straight through: belts carry, planks are crossed before they
+  // drop, fans are ridden by holding right against the wall, and twenty's
+  // one flier gap is narrow enough to cross at any point of its float.
+  16: (level, lead) => runner16(level, lead),
+  17: (level, lead) => runner16(level, lead),
+  18: (level, lead) => runner16(level, lead),
+  // Level nineteen: the low flier at 1250 is jumped at the top of its float,
+  // and the two-flier gap at 3900 is crossed on the beat that puts the first
+  // one low enough to bounce off and the second one where that bounce lands.
+  // The single flier over the 450 gap at 1600 can be crossed at any phase.
+  19: (level, lead) => runner16(level, lead, [
+    { flier: 1, from: 900, at: 1000, jx: 1100, past: 1400, lo: 0.5, hi: 0.9 },
+    { flier: 4, from: 3700, at: 3800, jx: 3900, past: 4700, lo: 0.3, hi: 0.48 },
+  ]),
+  20: (level, lead) => runner16(level, lead),
 };
 
 // Level four's other way: shove the crate against the planks, back off at
@@ -1535,7 +1644,10 @@ const DELAYS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5];
 // On level fourteen each charger is penned behind its shell and the route
 // stands only in the yard, clear of the shell's reach, and stomps the shell
 // only once it is flipped: a heart lost is a stomp that missed.
-const COUNTS_HEARTS = new Set([10, 11, 12, 13, 14, 15]);
+// Levels sixteen to twenty count hearts too: runner16 is meant to get
+// through them without a scratch, so a heart lost is a jump that suits the
+// level no longer.
+const COUNTS_HEARTS = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
 
 // Levels shown finishable by a person playing them, not by a route here.
 // Each entry is a deliberate, dated decision; a level only goes in this list

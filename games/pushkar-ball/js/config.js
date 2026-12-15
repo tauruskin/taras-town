@@ -348,6 +348,51 @@ export const CONFIG = {
   },
 
   // ---------------------------------------------------------------------
+  // Levels 16-20: belts, crumbling planks, fans and the flier
+  // ---------------------------------------------------------------------
+  // Four things added together in Dec 2026, each taught on a level of its
+  // own and then mixed. None of them changes anything levels 1-15 use.
+
+  // A conveyor belt: a strip of ground that carries whatever stands on it.
+  // Flush with the ground like a bounce pad, its box running DOWN into it, so
+  // rolling on is as smooth as rolling on grass. A level gives each belt its
+  // own `speed` (px/s, negative carries left); the ball adds it to its own
+  // rolling, and a jump off keeps it, the way a moving platform's does.
+  BELT: {
+    H: 28,            // solid depth below the surface, buried like a pad's
+    SPEED: 180,       // px/s, used when a level gives none
+    STRIPE: 46,       // px between the drawn arrows
+    ROLLER_R: 9,      // drawn end rollers
+  },
+
+  // A crumbling plank: wood, so it gives way. Stand on it and it shakes for
+  // SHAKE seconds, then drops away; it is back BACK seconds later, once the
+  // ball is clear of where it was. Rolled across at speed it holds, so it
+  // asks the player to keep moving, not to stop and think.
+  CRUMBLE: {
+    H: 22,            // plank thickness
+    SHAKE: 0.45,      // s of warning before it drops
+    BACK: 2.6,        // s gone before it may come back
+    CLEAR: 60,        // px the ball must be from it for it to come back
+    FALL: 900,        // px/s², how fast the drawn plank drops away
+    WOBBLE: 3,        // px, drawn shake
+  },
+
+  // A fan: a grate in the ground blowing a column of air straight up. Inside
+  // the column the ball's upward speed is eased toward UP, less near the top
+  // (FADE), so it rises steadily, floats, and is steered out of the column
+  // sideways. Eased, not pushed, so it never bounces about in the air: the
+  // same float every time.
+  FAN: {
+    UP: 700,          // px/s, the rise speed it eases toward
+    GRIP: 6,          // per s, how quickly the ball's speed is eased toward it
+    FADE: 160,        // px below the column's top where the lift starts to fade
+    H: 20,            // the grate's solid depth below the ground, buried
+    STREAKS: 10,      // drawn air streaks across the column
+    STREAK_SPEED: 260, // px/s the drawn streaks rise
+  },
+
+  // ---------------------------------------------------------------------
   // Failing
   // ---------------------------------------------------------------------
   // How long a relocate takes — the squash-and-respawn sequence `_relocate()`
@@ -548,6 +593,21 @@ export const CONFIG = {
       RETURN: 4.0,        // s before a popped shell may come back
       RETURN_CLEAR: 240,  // px the ball must be from its home for it to come back
       PUFF_TIME: 0.5,     // s of return puff, cosmetic
+    },
+    // The flier: a winged bug that floats on a sine of level time, never
+    // touching the ground. Stomping one gives a full jump's bounce, not a
+    // stomp's little hop, so a row of them is a way across a gap no jump
+    // could clear. A popped one comes back, like a shell. Its hit box is a
+    // circle's box like every enemy's. See enemies.js's makeFlier.
+    FLIER: {
+      R: 20,              // half its hit box
+      DIST: 50,           // px it floats either way, used when a level gives none
+      PERIOD: 2.6,        // s for one full float, used when a level gives none
+      STOMP_BOUNCE: 760,  // px/s up for the ball that lands on it: JUMP_V
+      RETURN: 3.0,        // s a popped flier stays gone at the least
+      RETURN_CLEAR: 200,  // px the ball must be from it for it to come back
+      FLAP: 14,           // wing beats a second, drawn
+      PUFF_TIME: 0.4,     // s of return puff, cosmetic
     },
   },
 
@@ -900,6 +960,32 @@ export const CONFIG = {
     SHELL_SHINE: '#B8F0D8',
     SHELL_POP: '#8FD9B9',
     SHELL_POP_EDGE: '#4F9F7F',
+    // Levels 16-20. Every one checked against IS_BALL in
+    // tests/browser/_helpers.mjs (red minus blue over 60 AND green barely above
+    // blue): the greys and blues are bluer than they are red; the amber,
+    // yellow and peach have green far above blue, so the second clause fails.
+    BELT: '#46505A',
+    BELT_EDGE: '#2B3238',
+    BELT_ARROW: '#F2C94C',
+    BELT_ROLLER: '#9AA7B0',
+    CRUMBLE: '#D9A066',      // paler wood than a crate, with cracks
+    CRUMBLE_LINE: '#9C6631',
+    FAN_GRATE: '#5E6B73',
+    FAN_BLADE: '#B0BEC5',
+    FAN_AIR: 'rgba(255, 255, 255, 0.55)',
+    FLIER_BODY: '#F2A93B',
+    FLIER_EDGE: '#9C6A1E',
+    FLIER_STRIPE: '#5A3E12',
+    FLIER_WING: 'rgba(255, 255, 255, 0.75)',
+    FLIER_POP: '#F7CD86',
+    FLIER_POP_EDGE: '#B88A3E',
+    // The dusk sky some of levels 16-20 are played under (`theme: 'dusk'`).
+    DUSK_TOP: '#3F5FA8',
+    DUSK_LOW: '#FFD8A8',
+    DUSK_SUN: '#FFC98B',
+    DUSK_HILL_FARTHEST: '#A9B8D6',
+    DUSK_HILL_FAR: '#6F9F8A',
+    DUSK_HILL_NEAR: '#4F8F64',
     DIM: '#0B1E2A',      // what the screen dims towards during a deflate
     // The results panel. Every one of these was checked by hand against
     // IS_BALL in tests/browser/_helpers.mjs, which calls a pixel the ball when

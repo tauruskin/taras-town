@@ -67,6 +67,17 @@ const throwing = { getItem() { throw new Error('blocked'); }, setItem() { throw 
   if (!same(before, { unlocked: 1, finished: [] })) fail('markWon changed the progress it was given');
 }
 
+// --- 3b. levels added after a save open for anyone who had finished the last one
+{
+  console.log('\n3b. new levels after an old save');
+  const MORE = [...LEVELS, { id: 4 }, { id: 5 }];
+  const old = JSON.stringify({ unlocked: 3, finished: [1, 2, 3] });
+  const got = loadProgress(memory(old), MORE);
+  if (!same(got, { unlocked: 4, finished: [1, 2, 3] })) fail(`a save that finished every old level loaded as ${JSON.stringify(got)}, not with the first new level open`);
+  const part = loadProgress(memory(JSON.stringify({ unlocked: 3, finished: [1] })), MORE);
+  if (part.unlocked !== 3) fail(`a save with level 3 open but unfinished loaded with unlocked ${part.unlocked}, not 3`);
+}
+
 // --- 4. a save comes back as it went in -------------------------------------
 {
   console.log('\n4. round trip');

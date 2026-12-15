@@ -269,8 +269,8 @@ function draw() {
   const C = CONFIG.COLOURS;
 
   const sky = ctx.createLinearGradient(0, 0, 0, cssH);
-  sky.addColorStop(0, C.SKY_TOP);
-  sky.addColorStop(1, C.SKY_LOW);
+  sky.addColorStop(0, tint('SKY_TOP'));
+  sky.addColorStop(1, tint('SKY_LOW'));
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, cssW, cssH);
 
@@ -285,11 +285,15 @@ function draw() {
   ctx.translate(-camera.x, -camera.y);
 
   drawWires(ctx, level, CONFIG);
+  drawFanAir();
   drawGround();
   drawWater();
+  drawBelts();
+  drawFans();
   drawWalls();
   drawCrates();
   drawBreakables();
+  drawCrumbles();
   drawCheckpoints();
   drawSenders(ctx, level, CONFIG);
   drawSpikes(ctx, level.spikes, CONFIG);
@@ -362,7 +366,7 @@ function drawSun() {
   ctx.arc(cx, cy, S.R * S.GLOW, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = C.SUN;
+  ctx.fillStyle = tint('SUN');
   ctx.beginPath();
   ctx.arc(cx, cy, S.R, 0, Math.PI * 2);
   ctx.fill();
@@ -400,7 +404,7 @@ function drawCloudPuff(x, y, size) {
 function drawParallax() {
   const C = CONFIG.COLOURS;
   for (const band of CONFIG.PARALLAX) {
-    ctx.fillStyle = C[band.colour];
+    ctx.fillStyle = tint(band.colour);
     ctx.beginPath();
     ctx.moveTo(0, cssH);
     const shift = camera.x * band.factor * scale;
@@ -612,6 +616,154 @@ function drawCrates() {
  * the drawing (never the collider) and leaves a crack for good. A broken one
  * is simply not drawn; its pieces are `level.particles`.
  */
+/**
+ * A sky or hill colour for the level being played. A level with `theme:
+ * 'dusk'` (some of levels 16-20) swaps the day colours for COLOURS' DUSK_
+ * ones; every other level, and every key with no dusk twin, is unchanged.
+ */
+const DUSK = { SKY_TOP: 'DUSK_TOP', SKY_LOW: 'DUSK_LOW', SUN: 'DUSK_SUN', HILL_FARTHEST: 'DUSK_HILL_FARTHEST', HILL_FAR: 'DUSK_HILL_FAR', HILL_NEAR: 'DUSK_HILL_NEAR' };
+function tint(key) {
+  const C = CONFIG.COLOURS;
+  return level && level.theme === 'dusk' && DUSK[key] ? C[DUSK[key]] : C[key];
+}
+
+/**
+ * Conveyor belts: a dark band flush with the ground, rollers at each end and
+ * yellow arrows sliding the way it carries, at its own speed.
+ */
+function drawBelts() {
+  const C = CONFIG.COLOURS;
+  const B = CONFIG.BELT;
+  for (const bt of level.belts) {
+    const top = bt.y - 4, h = 18;
+    ctx.fillStyle = C.BELT;
+    ctx.strokeStyle = C.BELT_EDGE;
+    ctx.lineWidth = 3;
+    // A long capsule: straight top and bottom, a half circle round each end.
+    ctx.beginPath();
+    ctx.arc(bt.x + h / 2, top + h / 2, h / 2, Math.PI / 2, Math.PI * 1.5);
+    ctx.arc(bt.x + bt.w - h / 2, top + h / 2, h / 2, -Math.PI / 2, Math.PI / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = C.BELT_ROLLER;
+    for (const x of [bt.x + h / 2, bt.x + bt.w - h / 2]) {
+      ctx.beginPath();
+      ctx.arc(x, top + h / 2, B.ROLLER_R * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(bt.x + h, top, bt.w - 2 * h, h);
+    ctx.clip();
+    const dir = Math.sign(bt.speed) || 1;
+    const shift = ((level.time * bt.speed) % B.STRIPE + B.STRIPE) % B.STRIPE;
+    ctx.strokeStyle = C.BELT_ARROW;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    for (let x = bt.x - B.STRIPE + shift; x < bt.x + bt.w + B.STRIPE; x += B.STRIPE) {
+      ctx.beginPath();
+      ctx.moveTo(x - dir * 5, top + 4);
+      ctx.lineTo(x + dir * 3, top + h / 2);
+      ctx.lineTo(x - dir * 5, top + h - 4);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.lineCap = 'butt';
+  }
+}
+
+/** A fan's grate in the ground, with its blades turning under it. */
+function drawFans() {
+  const C = CONFIG.COLOURS;
+  for (const f of level.fans) {
+    ctx.fillStyle = C.FAN_GRATE;
+    ctx.fillRect(f.x, f.y - 4, f.w, 14);
+    // The blade, seen edge-on: a bar that shortens and lengthens as it turns.
+    const turn = Math.abs(Math.cos(level.time * 18));
+    ctx.fillStyle = C.FAN_BLADE;
+    const bw = (f.w / 2 - 6) * (0.25 + 0.75 * turn);
+    ctx.fillRect(f.x + f.w / 2 - bw, f.y, bw * 2, 5);
+    ctx.strokeStyle = C.WALL_EDGE;
+    ctx.lineWidth = 2;
+    for (let x = f.x + 8; x < f.x + f.w - 4; x += 12) {
+      ctx.beginPath();
+      ctx.moveTo(x, f.y - 4);
+      ctx.lineTo(x, f.y + 10);
+      ctx.stroke();
+    }
+    ctx.strokeRect(f.x, f.y - 4, f.w, 14);
+  }
+}
+
+/** A fan's air: pale streaks rising up its column, fading near the top. */
+function drawFanAir() {
+  const C = CONFIG.COLOURS;
+  const F = CONFIG.FAN;
+  ctx.strokeStyle = C.FAN_AIR;
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  for (const f of level.fans) {
+    // A soft column of moving air, strongest at the fan, so it reads as a
+    // place to go even before the streaks are noticed.
+    const glow = ctx.createLinearGradient(0, f.y, 0, f.y - f.h);
+    glow.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+    glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(f.x + 6, f.y - f.h, f.w - 12, f.h);
+    const n = F.STREAKS;
+    for (let i = 0; i < n; i++) {
+      const x = f.x + (f.w * (i + 0.5)) / n;
+      // Each streak at its own height, rising and wrapping, staggered so the
+      // column never looks like one row.
+      const off = ((level.time * F.STREAK_SPEED + i * 0.37 * f.h) % f.h + f.h) % f.h;
+      // (0.37 is not a fraction with a small denominator, so no two of the
+      // streaks ever line up into a row.)
+      const y = f.y - off;
+      const a = 1 - off / f.h;
+      ctx.globalAlpha = a;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.sin(level.time * 3 + i) * 4, y - 26);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.lineCap = 'butt';
+}
+
+/**
+ * Crumbling planks: pale wood with cracks. Shaking before it goes, dropping
+ * away once gone, and not drawn at all once it has fallen out of the level.
+ */
+function drawCrumbles() {
+  const C = CONFIG.COLOURS;
+  const K = CONFIG.CRUMBLE;
+  for (const c of level.crumbles) {
+    let x = c.x, y = c.y;
+    if (c.state === 'shake') x += Math.sin(c.t * 70) * K.WOBBLE;
+    if (c.state === 'gone') {
+      y += c.drop;
+      if (y > level.bounds.h) continue;
+      ctx.globalAlpha = Math.max(0, 1 - c.t / 0.8);
+    }
+    ctx.fillStyle = C.CRUMBLE;
+    ctx.strokeStyle = C.CRUMBLE_LINE;
+    ctx.lineWidth = 2;
+    ctx.fillRect(x, y, c.w, c.h);
+    ctx.strokeRect(x + 1, y + 1, c.w - 2, c.h - 2);
+    // Cracks: a zigzag every so often, so it never reads as a solid board.
+    ctx.beginPath();
+    for (let k = x + 18; k < x + c.w - 10; k += 34) {
+      ctx.moveTo(k, y + 2);
+      ctx.lineTo(k + 6, y + c.h * 0.5);
+      ctx.lineTo(k - 2, y + c.h - 2);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+}
+
 function drawBreakables() {
   const C = CONFIG.COLOURS;
   const B = CONFIG.BREAKABLE;

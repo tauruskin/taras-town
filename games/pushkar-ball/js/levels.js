@@ -19,7 +19,7 @@ import { CONFIG } from './config.js';
 // Hazards are geometry, not colliders, so this brings in a hit test and
 // nothing that touches the segment world or the DOM.
 import { hitsSpikes, spikeHit, spikeHeight, circleHitsBox } from './hazards.js';
-import { makeWalker, makeRoller, makePopper, makeCharger, makeShell, enemyHit, projectileHit } from './enemies.js';
+import { makeWalker, makeRoller, makePopper, makeCharger, makeShell, makeFlier, enemyHit, projectileHit } from './enemies.js';
 // The wiring: senders and the needs logic. circuits.js imports nothing, so
 // this adds no cycle and nothing that touches the DOM.
 import { makeSender, postBox, updateSenders, resetSenders as clearSenders, powered, warning, rampToward } from './circuits.js';
@@ -1993,6 +1993,284 @@ export const LEVELS = [
       { x: 3400, y: 760 },
     ],
   },
+
+  // ---------------------------------------------------------------------
+  // Levels 16-20, added Dec 2026: belts, crumbling planks, fans, fliers.
+  // Each of the first four teaches one of them (with things from earlier
+  // levels around it), and twenty mixes all four. finish.mjs proves each one.
+  // ---------------------------------------------------------------------
+  {
+    // Level sixteen: belts. A forward belt to learn on, then one running
+    // backwards into a spike patch, a fast one into a gap, one that feeds a
+    // bounce pad up onto a stone block, and a slow backwards one with a walker
+    // on it.
+    id: 16,
+    theme: 'hills',
+    bounds: { w: 7200, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 6850, y: 760 },
+
+    ground: [
+      [[40, 760], [1700, 760]],
+      [[1900, 760], [3700, 760]],
+      [[3900, 760], [7160, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 7160, y: 0, w: 40, h: 1080 },
+      { x: 4840, y: 560, w: 400, h: 200 },
+    ],
+
+    belts: [
+      { x: 500, y: 760, w: 700, speed: 200 },
+      { x: 2100, y: 760, w: 700, speed: -220 },
+      { x: 3100, y: 760, w: 600, speed: 240 },
+      { x: 4200, y: 760, w: 480, speed: 200 },
+      { x: 5600, y: 760, w: 800, speed: -160 },
+    ],
+
+    pads: [
+      { x: 4720, y: 760, w: CONFIG.BOUNCE.W },
+    ],
+
+    spikes: [
+      { x: 1350, y: 760, w: 90 },
+      { x: 2900, y: 760, w: 90 },
+    ],
+
+    enemies: [
+      { kind: 'walker', x: 6000, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 200 },
+    ],
+
+    checkpoints: [
+      { x: 3060, y: 760 },
+      { x: 5450, y: 760 },
+    ],
+  },
+
+  {
+    // Level seventeen: crumbling planks. A bridge to roll straight over, a
+    // staircase of planks up out of a pit that will not wait, a bridge down,
+    // and a last bridge to the flag. Each stair plank is wider than a jump is
+    // long (about 290 at full speed), so a jump from one end lands on the
+    // next plank with room to roll before jumping again.
+    id: 17,
+    theme: 'hills',
+    bounds: { w: 7900, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 7550, y: 760 },
+
+    ground: [
+      [[40, 760], [1300, 760]],
+      [[1690, 760], [2600, 760]],
+      [[3860, 600], [5000, 600]],
+      [[5700, 760], [6500, 760]],
+      [[7100, 760], [7860, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 7860, y: 0, w: 40, h: 1080 },
+    ],
+
+    crumbles: [
+      { x: 1300, y: 760, w: 130 },
+      { x: 1430, y: 760, w: 130 },
+      { x: 1560, y: 760, w: 130 },
+
+      { x: 2660, y: 720, w: 340 },
+      { x: 3060, y: 680, w: 340 },
+      { x: 3460, y: 640, w: 340 },
+
+      { x: 5100, y: 680, w: 150 },
+      { x: 5250, y: 680, w: 150 },
+      { x: 5400, y: 680, w: 150 },
+      { x: 5550, y: 680, w: 150 },
+
+      { x: 6500, y: 760, w: 150 },
+      { x: 6650, y: 760, w: 150 },
+      { x: 6800, y: 760, w: 150 },
+      { x: 6950, y: 760, w: 150 },
+    ],
+
+    spikes: [
+      { x: 1780, y: 760, w: 90 },
+      { x: 4250, y: 600, w: 90 },
+      { x: 6050, y: 760, w: 90 },
+    ],
+
+    enemies: [
+      { kind: 'walker', x: 2250, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 4650, y: 600 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+    ],
+
+    checkpoints: [
+      { x: 3980, y: 600 },
+      { x: 5850, y: 760 },
+    ],
+  },
+
+  {
+    // Level eighteen, at dusk: fans. Roll into the air and ride it up a wall:
+    // first one cliff, then down into a shaft and up out of it, then a stair
+    // of two fans, and a last one up to the flag.
+    id: 18,
+    theme: 'dusk',
+    bounds: { w: 7600, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 7300, y: 460 },
+
+    ground: [
+      [[40, 760], [1720, 760]],
+      [[1720, 960], [3000, 960]],
+      [[3000, 760], [5800, 760]],
+      [[6000, 760], [7560, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 7560, y: 0, w: 40, h: 1080 },
+      { x: 1020, y: 460, w: 700, h: 300 },
+      { x: 2200, y: 420, w: 800, h: 540 },
+      { x: 3920, y: 560, w: 300, h: 200 },
+      { x: 4340, y: 300, w: 700, h: 460 },
+      { x: 6900, y: 460, w: 660, h: 300 },
+    ],
+
+    fans: [
+      { x: 900, y: 760, w: 120, h: 440 },
+      { x: 2080, y: 960, w: 120, h: 680 },
+      { x: 3800, y: 760, w: 120, h: 340 },
+      { x: 4220, y: 560, w: 120, h: 400 },
+      { x: 6780, y: 760, w: 120, h: 440 },
+    ],
+
+    spikes: [
+      { x: 1400, y: 460, w: 90 },
+      { x: 6300, y: 760, w: 90 },
+    ],
+
+    enemies: [
+      { kind: 'walker', x: 4700, y: 300 - CONFIG.ENEMY.WALKER.R, amplitude: 150 },
+    ],
+
+    checkpoints: [
+      { x: 3300, y: 760 },
+      { x: 5400, y: 760 },
+    ],
+  },
+
+  {
+    // Level nineteen, at dusk: fliers. One floats high enough to roll under,
+    // one low enough to jump or stomp, then a gap only a flier's bounce gets
+    // across, and a wider one that takes two.
+    id: 19,
+    theme: 'dusk',
+    bounds: { w: 7800, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 7450, y: 760 },
+
+    ground: [
+      [[40, 760], [1600, 760]],
+      [[2050, 760], [3900, 760]],
+      [[4600, 760], [5800, 760]],
+      [[6000, 760], [7760, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 7760, y: 0, w: 40, h: 1080 },
+    ],
+
+    spikes: [
+      { x: 2700, y: 760, w: 90 },
+      { x: 6500, y: 760, w: 90 },
+    ],
+
+    enemies: [
+      { kind: 'flier', x: 800, y: 610, dist: 30, period: 2.4 },
+      { kind: 'flier', x: 1250, y: 700, dist: 30, period: 2.0 },
+      { kind: 'flier', x: 1830, y: 700, dist: 30, period: 2.4 },
+      { kind: 'walker', x: 3300, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 150 },
+      { kind: 'flier', x: 4120, y: 700, dist: 30, period: 2.4 },
+      { kind: 'flier', x: 4380, y: 700, dist: 30, period: 2.4 },
+      { kind: 'flier', x: 7000, y: 600, axis: 'x', dist: 200, period: 4 },
+    ],
+
+    checkpoints: [
+      { x: 2300, y: 760 },
+      { x: 4800, y: 760 },
+    ],
+  },
+
+  {
+    // Level twenty, at dusk: all four together, with a pad and walkers from
+    // before. A belt into a pad up onto a wall with spikes on top, a stair of
+    // two wide crumbling planks, a fan out of a shaft, a flier over a gap, and
+    // a backwards belt into a last plank bridge with a walker after it.
+    id: 20,
+    theme: 'dusk',
+    bounds: { w: 9000, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 8650, y: 760 },
+
+    ground: [
+      [[40, 760], [2400, 760]],
+      [[3260, 640], [4300, 640]],
+      [[4300, 960], [5200, 960]],
+      [[5200, 760], [5800, 760]],
+      [[6250, 760], [7400, 760]],
+      [[8000, 760], [8960, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 8960, y: 0, w: 40, h: 1080 },
+      { x: 1300, y: 560, w: 600, h: 200 },
+      { x: 4960, y: 420, w: 240, h: 540 },
+    ],
+
+    belts: [
+      { x: 600, y: 760, w: 450, speed: 200 },
+      { x: 6500, y: 760, w: 700, speed: -180 },
+    ],
+
+    pads: [
+      { x: 1080, y: 760, w: CONFIG.BOUNCE.W },
+    ],
+
+    crumbles: [
+      { x: 2460, y: 720, w: 340 },
+      { x: 2860, y: 680, w: 340 },
+
+      { x: 7400, y: 760, w: 150 },
+      { x: 7550, y: 760, w: 150 },
+      { x: 7700, y: 760, w: 150 },
+      { x: 7850, y: 760, w: 150 },
+    ],
+
+    fans: [
+      { x: 4840, y: 960, w: 120, h: 680 },
+    ],
+
+    spikes: [
+      { x: 1650, y: 560, w: 90 },
+      { x: 4050, y: 640, w: 90 },
+      { x: 6950, y: 760, w: 90 },
+    ],
+
+    enemies: [
+      { kind: 'walker', x: 3650, y: 640 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'flier', x: 6020, y: 700, dist: 30, period: 2.4 },
+      { kind: 'walker', x: 8300, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+    ],
+
+    checkpoints: [
+      { x: 3380, y: 640 },
+      { x: 6400, y: 760 },
+    ],
+  },
 ];
 
 /**
@@ -2200,6 +2478,57 @@ function makeBreakable(d) {
   };
   for (const s of b.segments) s.owner = b;
   return b;
+}
+
+/**
+ * A crumbling plank: wood that gives way under a ball that stops on it.
+ *
+ * Solid until the ball stands on it, then SHAKE seconds of shaking, then gone
+ * — its segments emptied, the plank drawn dropping away — until BACK seconds
+ * have passed AND the ball is at least CLEAR px from where it was, so it never
+ * comes back inside him. Carries the four carrier fields, all zero, because a
+ * ball can stand on it (CLAUDE.md's NaN rule).
+ */
+function makeCrumble(d) {
+  const K = CONFIG.CRUMBLE;
+  const solid = boxSegments(d.x, d.y, d.w, K.H);
+  const c = {
+    x: d.x, y: d.y, w: d.w, h: K.H,
+    crumble: true,
+    state: 'solid',   // 'solid' | 'shake' | 'gone'
+    t: 0,             // seconds in the current state
+    drop: 0,          // drawn: how far the falling plank has dropped
+    dropV: 0,
+    dx: 0, dy: 0, vx: 0, vy: 0,
+    segments: solid,
+
+    update(dt, ball) {
+      c.t += dt;
+      if (c.state === 'solid') {
+        if (ball && !ball.dying && ball.platform === c) { c.state = 'shake'; c.t = 0; }
+      } else if (c.state === 'shake') {
+        if (c.t >= K.SHAKE) { c.state = 'gone'; c.t = 0; c.segments = []; c.drop = 0; c.dropV = 0; }
+      } else {
+        c.dropV += K.FALL * dt;
+        c.drop += c.dropV * dt;
+        const b = ball;
+        const near = b && b.x + b.r + K.CLEAR > c.x && b.x - b.r - K.CLEAR < c.x + c.w &&
+          b.y + b.r + K.CLEAR > c.y && b.y - b.r - K.CLEAR < c.y + c.h;
+        if (c.t >= K.BACK && !near) c.reset();
+      }
+    },
+
+    reset() {
+      c.state = 'solid'; c.t = 0; c.drop = 0; c.dropV = 0;
+      c.segments = solid;
+    },
+
+    overlaps(x, y, r) {
+      return c.state !== 'gone' && x + r > c.x && x - r < c.x + c.w && y + r > c.y && y - r < c.y + c.h;
+    },
+  };
+  for (const s of solid) s.owner = c;
+  return c;
 }
 
 /**
@@ -2459,6 +2788,24 @@ class Level {
       segs.push(...padSegs);
     }
 
+    // Belts and fan grates are flush with the ground in exactly the way a pad
+    // is, and are built before it for exactly the same reason: the colinear
+    // tie must go to them, or a ball standing on a belt would be reported as
+    // standing on plain ground and never carried. A fan's grate is only
+    // something to roll over; its air column is not a collider at all and
+    // never enters the segment world (see `fanTarget`).
+    this.belts = (data.belts || []).map((d) => {
+      const speed = d.speed ?? CONFIG.BELT.SPEED;
+      return { x: d.x, y: d.y, w: d.w, speed, belt: true, dx: 0, dy: 0, vx: speed, vy: 0 };
+    });
+    for (const bt of this.belts) {
+      const beltSegs = boxSegments(bt.x, bt.y, bt.w, CONFIG.BELT.H);
+      for (const s of beltSegs) s.owner = bt;
+      segs.push(...beltSegs);
+    }
+    this.fans = (data.fans || []).map((d) => ({ x: d.x, y: d.y, w: d.w, h: d.h }));
+    for (const f of this.fans) segs.push(...boxSegments(f.x, f.y, f.w, CONFIG.FAN.H));
+
     // Pads above must stay ordered before this loop (see the comment there)
     // — moving them after it would silently un-launch any pad flush with
     // the ground, with no error anywhere to point at why.
@@ -2543,12 +2890,16 @@ class Level {
     // grid built below.
     this.beams = (data.beams || []).map(makeBeam);
 
+    // Crumbling planks are colliders that come and go, so like breakables
+    // they stay OUT of the static grid.
+    this.crumbles = (data.crumbles || []).map(makeCrumble);
+
     // Enemies are the same kind of thing spikes are — not colliders, hit-
     // tested only — except the roller, which asks the real physics engine
     // to move it and so needs to know the level (`this`, below) rather than
     // just its own starting data.
     // The charger moves the same way the roller does.
-    const MAKERS = { walker: makeWalker, roller: makeRoller, popper: makePopper, charger: makeCharger, shell: makeShell };
+    const MAKERS = { walker: makeWalker, roller: makeRoller, popper: makePopper, charger: makeCharger, shell: makeShell, flier: makeFlier };
     this.enemies = (data.enemies || []).map((e) => MAKERS[e.kind](e, CONFIG));
 
     // Purely decorative: the triangles a stomp scatters. Nothing else in
@@ -2591,6 +2942,12 @@ class Level {
       beam.update(dt, torque);
     }
     for (const e of this.enemies) e.update(dt, this.time, this, CONFIG);
+    // A belt moves whatever stands on it by the same amount every step: its
+    // dx is what player.js adds to a rider, exactly as a platform's is.
+    for (const bt of this.belts) bt.dx = bt.speed * dt;
+    // A plank shakes once the ball has stood on it (last step's `platform`,
+    // the same one-step lag every rider already lives with), then drops.
+    for (const c of this.crumbles) c.update(dt, this.ball);
     for (const p of this.pads) p.squashT = Math.max(0, p.squashT - dt);
     for (const b of this.breakables) b.wobbleT = Math.max(0, b.wobbleT - dt);
     // Wiring. Every presser is a box. Crates are this step's — they were
@@ -2711,6 +3068,28 @@ class Level {
     for (const e of this.enemies) if (e.reset) e.reset();
   }
 
+  /** Every crumbling plank back in place and whole. Called on every respawn. */
+  resetCrumbles() {
+    for (const c of this.crumbles) c.reset();
+  }
+
+  /**
+   * The rise speed a fan's air wants for this body right now, or null if it
+   * is in no column. A column is the fan's width, from the grate's surface up
+   * `h`; the wanted speed is full UP below the last FADE px and eases to
+   * nothing at the top. player.js eases the ball's vy toward it.
+   */
+  fanTarget(body) {
+    const F = CONFIG.FAN;
+    for (const f of this.fans) {
+      if (body.x < f.x || body.x > f.x + f.w) continue;
+      const top = f.y - f.h;
+      if (body.y < top || body.y > f.y) continue;
+      return -F.UP * Math.min(1, (body.y - top) / F.FADE);
+    }
+    return null;
+  }
+
   /**
    * Everything a crate may rest on or be stopped by: the level's fixed
    * geometry, the moving platforms, and every crate EXCEPT itself.
@@ -2726,6 +3105,7 @@ class Level {
     for (const br of this.bridges) out.push(...br.segments);
     for (const b of this.breakables) out.push(...b.segments);
     for (const beam of this.beams) out.push(...beam.segments);
+    for (const k of this.crumbles) out.push(...k.segments);
     for (const c of this.crates) if (c !== crate) out.push(...c.segments);
     return out;
   }
@@ -2744,6 +3124,7 @@ class Level {
     for (const br of this.bridges) if (br.overlaps(x, y, r)) out.push(...br.segments);
     for (const b of this.breakables) if (b.overlaps(x, y, r)) out.push(...b.segments);
     for (const beam of this.beams) if (beam.overlaps(x, y, r)) out.push(...beam.segments);
+    for (const k of this.crumbles) if (k.overlaps(x, y, r)) out.push(...k.segments);
     for (const c of this.crates) if (c.overlaps(x, y, r)) out.push(...c.segments);
     return out;
   }
@@ -2847,6 +3228,9 @@ class Level {
     }
     if (!targets.length) return false;
     for (const e of targets) this.pop(e);
+    // How hard the ball bounces off: a stomp's little hop, unless something
+    // under it bounces harder (a flier gives a whole jump). player.js reads it.
+    this.stompV = Math.max(...targets.map((e) => e.stompBounce || CONFIG.ENEMY.STOMP_BOUNCE));
     return true;
   }
 

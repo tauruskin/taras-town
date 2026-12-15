@@ -100,6 +100,7 @@ export class Ball {
     // And an aimed popper goes back to sleep, or a lob it threw before the
     // fall would land on a button or a plank wall after it.
     if (level) level.resetEnemies();
+    if (level && level.resetCrumbles) level.resetCrumbles();
     if (this.zeroHearts) {
       this.hearts = CONFIG.HEALTH.HEARTS;
       this.zeroHearts = false;
@@ -279,6 +280,12 @@ export class Ball {
     // --- move, and be pushed back out ------------------------------------
     // Read before resolution, which takes speed away on contact — see "break
     // wood" below, which needs to know how hard the ball was going.
+    // A fan's air: ease the ball's rise speed toward what the column wants.
+    // Eased rather than pushed, so it floats the same way every time instead
+    // of bobbing. A level with no fans answers null.
+    const lift = level.fanTarget ? level.fanTarget(this) : null;
+    if (lift !== null) this.vy += (lift - this.vy) * Math.min(1, C.FAN.GRIP * dt);
+
     const vxIn = this.vx;
     const contacts = step(this, level, dt, C);
 
@@ -422,7 +429,9 @@ export class Ball {
       // The reward half of a stomp: an automatic little hop, no button
       // press needed, the same one-line-override idiom hit() uses for a
       // hazard's knockback below — just upward and welcome this time.
-      this.vy = -C.ENEMY.STOMP_BOUNCE;
+      // A flier throws harder: `stompV` is the biggest bounce of whatever
+      // was stomped this step (levels.js).
+      this.vy = -(level.stompV || C.ENEMY.STOMP_BOUNCE);
     } else {
       const knock = level.hazardKnockDir(this);
       if (knock !== null) this.hit(knock);

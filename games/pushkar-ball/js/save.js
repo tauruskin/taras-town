@@ -58,8 +58,16 @@ export function markWon(progress, index, levels) {
  */
 function clean(data, levels) {
   const n = levels.length;
-  const unlocked = Number.isInteger(data?.unlocked) ? Math.min(n, Math.max(1, data.unlocked)) : 1;
+  let unlocked = Number.isInteger(data?.unlocked) ? Math.min(n, Math.max(1, data.unlocked)) : 1;
   const ids = new Set(levels.map((l) => l.id));
   const finished = Array.isArray(data?.finished) ? [...new Set(data.finished.filter((id) => ids.has(id)))] : [];
+  // Every finished level opens the one after it, as winning it did. This is
+  // what lets a player who finished the last level before new ones were added
+  // find the first new one open: their save says `unlocked` 15 from back when
+  // 15 was all there was.
+  for (const id of finished) {
+    const i = levels.findIndex((l) => l.id === id);
+    unlocked = Math.min(n, Math.max(unlocked, i + 2));
+  }
   return { unlocked, finished };
 }
