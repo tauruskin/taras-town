@@ -15,6 +15,9 @@
  */
 import { circleHitsBox } from './hazards.js';
 import { segmentHitsBox, step } from './physics.js';
+// The boss's crown is wired like a door. circuits.js imports nothing, so
+// this adds no cycle and nothing that touches the DOM.
+import { powered, lampLit, parseNeed, lamp } from './circuits.js';
 
 /**
  * Walker: paces back and forth, `x = patrolCenter + amplitude * sin(t * speed)`.
@@ -759,6 +762,324 @@ export function makeFlier(e, cfg) {
   return f;
 }
 
+// --- The boss (level thirty) -------------------------------------------------
+
+/** Where the floor, wall or ledge under x is: the highest stone top at or below `from`. */
+function landingY(level, x, from, floor) {
+  let y = floor;
+  for (const w of level.walls || []) {
+    if (x < w.x || x > w.x + w.w) continue;
+    if (w.y >= from && w.y < y) y = w.y;
+  }
+  return y;
+}
+
+/** Is the ball on the boss's floor, inside its arena, and in sight? */
+function bossSees(b, level, B) {
+  const ball = level && level.ball;
+  if (!ball || ball.dying) return false;
+  if (ball.x < b.arena[0] || ball.x > b.arena[1]) return false;
+  return Math.abs(ball.x - b.x) < B.SEE && Math.abs(ball.y - b.y) < B.LEVEL_TOL;
+}
+
+/** One step through the real physics; the contact in front of it, if any. */
+function stepBoss(b, level, dt, cfg) {
+  const contacts = step(b, level, dt, cfg);
+  b.grounded = contacts.some((k) => k.ny < -0.5);
+  return contacts.find((k) => Math.abs(k.nx) > 0.5 && Math.sign(k.nx) === -b.dir) || null;
+}
+
+/** The boss has run into stone: dazed, the screen shakes, and (later on) the roof drops stones. */
+function bossCrash(b, level, cfg) {
+  const B = cfg.BOSS;
+  level.fx.shake = Math.max(level.fx.shake, B.SHAKE);
+  const n = B.STONES[b.phase] || 0;
+  const ball = level.ball;
+  const mid = ball ? ball.x : b.x;
+  for (let i = 0; i < n; i++) {
+    const x = Math.max(b.arena[0] + B.STONE_R, Math.min(b.arena[1] - B.STONE_R, mid + (i - (n - 1) / 2) * B.STONE_GAP));
+    const land = landingY(level, x, b.floor - B.STONE_DROP + B.STONE_R, b.floor);
+    b.stones.push({ x, top: b.floor - B.STONE_DROP, land, y: b.floor - B.STONE_DROP, vy: 0, t: 0, r: B.STONE_R });
+  }
+}
+
+const BOSS = {
+  // Asleep at home until the ball comes into its arena.
+  sleep: {
+    enter(b) { b.vx = 0; },
+    update(b, dt, level, cfg) {
+      b.vx = 0;
+      stepBoss(b, level, dt, cfg);
+      const ball = level && level.ball;
+      if (ball && !ball.dying && ball.x > b.wake && ball.x < b.arena[1]) return 'roar';
+    },
+  },
+  // A roar: the screen shakes and the fight gate comes down.
+  roar: {
+    enter(b) { b.vx = 0; },
+    update(b, dt, level, cfg) {
+      b.vx = 0;
+      stepBoss(b, level, dt, cfg);
+      level.fx.shake = Math.max(level.fx.shake, 0.15);
+      if (b.stateT >= cfg.BOSS.ROAR) return 'walk';
+    },
+  },
+  // Pacing its floor. The moment the ball is on that floor and in sight it
+  // turns to face it and winds up.
+  walk: {
+    update(b, dt, level, cfg) {
+      const B = cfg.BOSS;
+      if (bossSees(b, level, B)) {
+        b.dir = Math.sign(level.ball.x - b.x) || b.dir;
+        return 'windup';
+      }
+      if (b.x <= b.from) b.dir = 1;
+      if (b.x >= b.to) b.dir = -1;
+      b.vx = b.dir * B.WALK[b.phase];
+      if (stepBoss(b, level, dt, cfg)) b.dir = -b.dir;
+    },
+  },
+  windup: {
+    enter(b) { b.vx = 0; },
+    update(b, dt, level, cfg) {
+      const B = cfg.BOSS;
+      b.vx = 0;
+      stepBoss(b, level, dt, cfg);
+      // It keeps its eyes on the ball for the first half of the wind-up, then
+      // commits: a ball that moves late is charged where it was.
+      const ball = level.ball;
+      if (ball && b.stateT < B.WINDUP[b.phase] / 2) b.dir = Math.sign(ball.x - b.x) || b.dir;
+      if (b.stateT >= B.WINDUP[b.phase]) return 'charge';
+    },
+  },
+  charge: {
+    update(b, dt, level, cfg) {
+      const B = cfg.BOSS;
+      b.vx = b.dir * B.CHARGE[b.phase];
+      const hit = stepBoss(b, level, dt, cfg);
+      const end = b.dir > 0 ? b.to : b.from;
+      const past = b.dir > 0 ? b.x >= end : b.x <= end;
+      if (hit || past) {
+        if (past) b.x = end;
+        bossCrash(b, level, cfg);
+        return 'dazed';
+      }
+    },
+  },
+  dazed: {
+    enter(b) { b.vx = 0; },
+    update(b, dt, level, cfg) {
+      b.vx = 0;
+      stepBoss(b, level, dt, cfg);
+      if (b.stateT >= cfg.BOSS.DAZED[b.phase]) return 'walk';
+    },
+  },
+  // A good stomp: it reels away from the ball, then gets up angrier.
+  hurt: {
+    enter(b) { b.vx = 0; },
+    update(b, dt, level, cfg) {
+      const B = cfg.BOSS;
+      const slide = Math.max(0, 1 - b.stateT / B.HURT);
+      b.vx = b.knock * 260 * slide;
+      const was = b.dir;
+      b.dir = Math.sign(b.vx) || b.dir;
+      if (stepBoss(b, level, dt, cfg)) b.vx = 0;
+      b.dir = was;
+      if (b.stateT >= B.HURT) return 'angry';
+    },
+  },
+  // Between phases: it hops and lands with a shockwave along the floor.
+  angry: {
+    enter(b) { b.vx = 0; b.landed = false; },
+    update(b, dt, level, cfg) {
+      const B = cfg.BOSS;
+      b.vx = 0;
+      stepBoss(b, level, dt, cfg);
+      const hop = 0.7;
+      b.lift = b.stateT < hop ? Math.sin((b.stateT / hop) * Math.PI) * 60 : 0;
+      if (!b.landed && b.stateT >= hop) {
+        b.landed = true;
+        level.fx.shake = Math.max(level.fx.shake, B.SHAKE);
+        for (const way of [-1, 1]) b.waves.push({ x: b.x + way * b.r, dir: way, gone: 0 });
+      }
+      if (b.stateT >= B.ANGRY) return 'walk';
+    },
+  },
+  beaten: {
+    enter(b) { b.vx = 0; b.lift = 0; },
+    update() {},
+  },
+};
+
+const FIGHTING = new Set(['roar', 'walk', 'windup', 'charge', 'dazed', 'hurt', 'angry']);
+
+/**
+ * The boss: a big horned beast with a crown of lamps.
+ *
+ * It sleeps until the ball comes into its arena, then roars (the fight gate
+ * shuts behind the ball) and paces its floor. On that floor, in sight, the
+ * ball is charged: a wind-up, then a straight run that ends in whatever stone
+ * it meets, where it sits dazed. Dazed is the only time a stomp can land, and
+ * a stomp only counts while EVERY lamp on its crown is lit; with any lamp
+ * dark, the ball bounces off with a clank. The lamps are wired exactly like a
+ * door's (`needs`, '!id' a ring that wants its toggle off), and each of its
+ * three phases wears its own set, so the toggles must be set again between
+ * stomps. From the second phase on, every crash drops stones from the roof,
+ * shown first as shadows, and every angry landing sends a shockwave along the
+ * floor both ways.
+ *
+ * A respawn sends it home asleep, but it keeps the stomps it has taken.
+ * Beaten, it pops (and counts as a pop), and the gate wired to 'won' opens.
+ *
+ * Moves through the real physics like the charger. Never holds or throws
+ * anything (CLAUDE.md): the stones come from the roof its crash shakes.
+ *
+ * @param e  level data: { x, y, from, to, arena: [lo, hi], wake, dir?, phases: [{ needs }] }
+ */
+export function makeBoss(e, cfg) {
+  const B = cfg.BOSS;
+  const b = {
+    kind: 'boss',
+    popShade: { fill: 'BOSS_POP', edge: 'BOSS_POP_EDGE' },
+    alive: true,
+    defeated: false,
+    r: B.R,
+    x: e.x,
+    y: e.y,
+    vx: 0,
+    vy: 0,
+    dir: e.dir ?? -1,
+    from: e.from,
+    to: e.to,
+    arena: e.arena,
+    wake: e.wake,
+    floor: e.y + B.R,
+    phases: e.phases,
+    hp: e.phases.length,
+    home: { x: e.x, y: e.y, dir: e.dir ?? -1 },
+    grounded: false,
+    knock: 1,
+    lift: 0,
+    landed: false,
+    clankT: 0,
+    hurtT: 0,
+    stones: [],
+    waves: [],
+    lastBounce: B.STOMP_BOUNCE,
+    state: 'sleep',
+    stateT: 0,
+    presses: false,
+    heavy: false,
+    blocks: true,
+
+    get phase() { return Math.min(b.phases.length - 1, b.phases.length - b.hp); },
+    get needs() { return b.phases[b.phase].needs; },
+    get fighting() { return FIGHTING.has(b.state); },
+    get stompable() { return b.state === 'dazed'; },
+    get harmless() { return b.state === 'dazed' || b.state === 'hurt' || b.state === 'beaten'; },
+    get stompBounce() { return b.lastBounce; },
+
+    /** Every lamp on its crown lit: the only time a stomp counts. */
+    open(level) { return powered(b.needs, level.senders || []); },
+
+    /** A ball landing on it while it is dazed. */
+    onStomp(level) {
+      if (!b.open(level)) {
+        b.lastBounce = B.CLANK_BOUNCE;
+        b.clankT = 0.35;
+        return;
+      }
+      b.lastBounce = B.STOMP_BOUNCE;
+      b.hp--;
+      b.hurtT = 0.6;
+      level.fx.flash = Math.max(level.fx.flash, 0.35);
+      level.fx.shake = Math.max(level.fx.shake, B.SHAKE);
+      const ball = level.ball;
+      b.knock = ball && ball.x > b.x ? -1 : 1;
+      if (b.hp <= 0) {
+        b.defeated = true;
+        enterState(b, BOSS, 'beaten');
+        b.stones = [];
+        b.waves = [];
+        level.fx.flash = 0.8;
+        level.pop(b);
+        return;
+      }
+      enterState(b, BOSS, 'hurt');
+    },
+
+    /** A respawn: home and asleep, with the stomps it has taken kept. */
+    reset() {
+      if (b.defeated) return;
+      b.x = b.home.x; b.y = b.home.y; b.dir = b.home.dir;
+      b.vx = 0; b.vy = 0; b.lift = 0;
+      b.stones = []; b.waves = [];
+      b.clankT = 0; b.hurtT = 0;
+      enterState(b, BOSS, 'sleep');
+    },
+
+    update(dt, t, level, cfg) {
+      b.clankT = Math.max(0, b.clankT - dt);
+      b.hurtT = Math.max(0, b.hurtT - dt);
+      if (b.alive) runStates(b, BOSS, dt, level, cfg);
+      // The arena darkens as the fight goes on, and lifts once it is over.
+      const want = b.fighting ? B.DARK[b.phase] : 0;
+      level.fx.dark += (want - level.fx.dark) * Math.min(1, 2 * dt);
+      // Stones: a shadow for STONE_WARN, then a fall, then gone where they land.
+      for (const s of b.stones) {
+        s.t += dt;
+        if (s.t < B.STONE_WARN) continue;
+        s.vy += cfg.GRAVITY * dt;
+        s.y += s.vy * dt;
+        if (s.y + s.r >= s.land) { s.done = true; level.particles.push(...crumbs(s.x, s.land - s.r, cfg)); }
+      }
+      b.stones = b.stones.filter((s) => !s.done);
+      // Waves run along the floor until their range is spent or stone stops them.
+      for (const w of b.waves) {
+        w.x += w.dir * B.WAVE_SPEED * dt;
+        w.gone += B.WAVE_SPEED * dt;
+        if (w.gone > B.WAVE_RANGE || w.x < b.arena[0] || w.x > b.arena[1]) w.done = true;
+        for (const wall of level.walls || []) {
+          if (w.x > wall.x && w.x < wall.x + wall.w && wall.y < b.floor && wall.y + wall.h >= b.floor - 1) w.done = true;
+        }
+      }
+      b.waves = b.waves.filter((w) => !w.done);
+    },
+
+    /** A falling stone or a wave this body touches, if any: hurts like an enemy. */
+    hurtsAt(body) {
+      for (const s of b.stones) {
+        if (s.t < B.STONE_WARN) continue;
+        if (circleHitsBox(body.x, body.y, body.r, { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) return s;
+      }
+      for (const w of b.waves) {
+        if (circleHitsBox(body.x, body.y, body.r, { x: w.x - B.WAVE_W / 2, y: b.floor - B.WAVE_H, w: B.WAVE_W, h: B.WAVE_H })) return w;
+      }
+      return null;
+    },
+
+    box() {
+      return { x: b.x - b.r, y: b.y - b.r, w: b.r * 2, h: b.r * 2 };
+    },
+
+    /** It throws nothing. */
+    activeProjectile() {
+      return null;
+    },
+  };
+  return b;
+}
+
+/** A stone breaking where it lands: grey bits at fixed angles. */
+function crumbs(x, y, cfg) {
+  const out = [];
+  for (let i = 0; i < 5; i++) {
+    const a = Math.PI + (i / 4) * Math.PI;
+    out.push({ x, y, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, angle: a, life: 0.4, shade: { fill: 'STONE', edge: 'STONE_EDGE' } });
+  }
+  return out;
+}
+
 /**
  * Which alive enemy this body is touching, or null.
  *
@@ -795,10 +1116,12 @@ export function projectileHit(body, enemies, t) {
  * Projectiles are drawn in their own pass, after every enemy body, so one
  * always sits on top of the popper that threw it rather than under it.
  */
-export function drawEnemies(ctx, enemies, time, cfg) {
+export function drawEnemies(ctx, enemies, time, cfg, level) {
   for (const e of enemies) {
+    if (e.kind === 'boss') drawBossHazards(ctx, e, time, cfg);
     if (!e.alive) continue;
-    if (e.kind === 'popper') drawPopper(ctx, e, cfg);
+    if (e.kind === 'boss') drawBoss(ctx, e, time, cfg, level);
+    else if (e.kind === 'popper') drawPopper(ctx, e, cfg);
     else if (e.kind === 'charger') drawCharger(ctx, e, time, cfg);
     else if (e.kind === 'shell') drawShell(ctx, e, time, cfg);
     else if (e.kind === 'flier') drawFlier(ctx, e, time, cfg);
@@ -1152,6 +1475,259 @@ function drawShell(ctx, e, time, cfg) {
 }
 
 /** A five-pointed cartoon star. */
+/**
+ * The boss: a broad violet beast on four stubby feet, two pale curved horns,
+ * narrowed yellow eyes and bared teeth (CLAUDE.md's narrow exception for this
+ * game's older audience: shape and expression only, nothing held). Its crown
+ * is a stone band of lamps wired like a door's. While any lamp is dark a pale
+ * shield arches over its back; once every lamp is lit the shield is gone and
+ * a soft green spot glows there instead, which is where to land. Dazed, its
+ * eyes go to stars and stars circle its horns. Its health is three pips over
+ * the crown.
+ */
+function drawBoss(ctx, e, time, cfg, level) {
+  const C = cfg.COLOURS, B = cfg.BOSS;
+  const r = e.r, d = e.dir;
+  const feet = e.y + r - (e.lift || 0);
+  const lit = level ? e.open(level) : false;
+  let squash = 1, lean = 0;
+  if (e.state === 'windup') squash = 0.84 + Math.sin(e.stateT * 30) * 0.03;
+  if (e.state === 'charge') lean = 0.18;
+  if (e.state === 'dazed') lean = Math.sin(time * 7) * 0.08;
+  if (e.state === 'hurt') lean = -0.25 * e.knock * d;
+  if (e.state === 'sleep') squash = 0.9 + Math.sin(time * 2) * 0.02;
+
+  // Its glow, stronger as the fight goes on.
+  if (e.phase > 0 || e.state === 'charge') {
+    const g = ctx.createRadialGradient(e.x, feet - r, r * 0.6, e.x, feet - r, r * 2.1);
+    const a = 0.18 + 0.12 * e.phase + 0.06 * Math.sin(time * 6);
+    g.addColorStop(0, `rgba(160, 120, 255, ${a})`);
+    g.addColorStop(1, 'rgba(160, 120, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(e.x, feet - r, r * 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Dust behind it: puffs while it stamps, streaks while it charges.
+  ctx.fillStyle = C.CHARGER_DUST;
+  ctx.strokeStyle = C.CHARGER_DUST;
+  if (e.state === 'windup' || e.state === 'roar') {
+    for (let i = 0; i < 4; i++) {
+      const grow = (e.stateT * 2.5 + i / 4) % 1;
+      ctx.beginPath();
+      ctx.arc(e.x - d * (r * 1.1 + grow * r * 1.2), feet - r * 0.2 - grow * r * 0.6, r * (0.15 + 0.22 * grow), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  if (e.state === 'charge') {
+    ctx.lineWidth = 5;
+    for (const k of [0.3, 0.8, 1.3, 1.7]) {
+      ctx.beginPath();
+      ctx.moveTo(e.x - d * r * 1.3, feet - r * k);
+      ctx.lineTo(e.x - d * r * 2.6, feet - r * k);
+      ctx.stroke();
+    }
+  }
+
+  ctx.save();
+  ctx.translate(e.x, feet);
+  ctx.rotate(lean * d);
+  ctx.scale(d, squash);
+  const hit = e.hurtT > 0 && Math.floor(time * 20) % 2 === 0;
+
+  // Feet.
+  ctx.fillStyle = C.BOSS_EDGE;
+  for (const fx of [-0.7, -0.25, 0.25, 0.7]) {
+    const step = e.state === 'walk' || e.state === 'charge' ? Math.sin(time * (e.state === 'charge' ? 22 : 9) + fx * 4) * 4 : 0;
+    ctx.beginPath();
+    ctx.ellipse(fx * r, -6 + Math.min(0, step), r * 0.2, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Back spikes: a row of stone plates along its hump.
+  ctx.fillStyle = C.BOSS_EDGE;
+  for (let i = 0; i < 5; i++) {
+    const a = Math.PI * (0.62 + i * 0.12);
+    const bx = Math.cos(a) * r * 1.15, by = -r + Math.sin(a) * -r * 0.95;
+    ctx.beginPath();
+    ctx.moveTo(bx - 9, by + 6);
+    ctx.lineTo(bx - 2, by - 20);
+    ctx.lineTo(bx + 9, by + 6);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Body: a big hump, and a paler belly.
+  ctx.fillStyle = hit ? '#FFFFFF' : C.BOSS;
+  ctx.strokeStyle = C.BOSS_EDGE;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.ellipse(0, -r, r * 1.2, r, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = C.BOSS_BELLY;
+  ctx.beginPath();
+  ctx.ellipse(r * 0.25, -r * 0.55, r * 0.75, r * 0.45, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // The soft spot on its back, only while every lamp is lit.
+  if (lit) {
+    const pulse = 0.6 + 0.4 * Math.sin(time * 8);
+    ctx.fillStyle = C.BOSS_SOFT;
+    ctx.globalAlpha = pulse;
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.15, -r * 1.85, r * 0.45, r * 0.16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // Horns: two pale curves sweeping up and back from its brow.
+  ctx.fillStyle = C.BOSS_HORN;
+  ctx.strokeStyle = C.BOSS_EDGE;
+  ctx.lineWidth = 2;
+  for (const hx of [0.55, 0.95]) {
+    ctx.beginPath();
+    ctx.moveTo(r * hx - 8, -r * 1.55);
+    ctx.quadraticCurveTo(r * (hx - 0.1), -r * 2.35, r * (hx - 0.55), -r * 2.45);
+    ctx.quadraticCurveTo(r * (hx + 0.05), -r * 2.05, r * hx + 8, -r * 1.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Face, at the front.
+  const fx = r * 0.75, fy = -r * 1.15;
+  if (e.state === 'dazed' || e.state === 'hurt' || e.state === 'beaten') {
+    ctx.fillStyle = C.BOSS_EYE;
+    for (const ex of [-0.22, 0.22]) drawStar(ctx, fx + ex * r, fy, 8);
+  } else if (e.state === 'sleep') {
+    ctx.strokeStyle = C.BOSS_EDGE;
+    ctx.lineWidth = 3;
+    for (const ex of [-0.22, 0.22]) {
+      ctx.beginPath();
+      ctx.moveTo(fx + ex * r - 7, fy);
+      ctx.lineTo(fx + ex * r + 7, fy);
+      ctx.stroke();
+    }
+  } else {
+    // Narrowed eyes that glow brighter while it stamps.
+    const glow = e.state === 'windup' || e.state === 'charge' ? 1 : 0.85;
+    ctx.fillStyle = C.BOSS_EYE;
+    ctx.globalAlpha = glow;
+    for (const ex of [-0.22, 0.22]) {
+      ctx.beginPath();
+      ctx.moveTo(fx + ex * r - 9, fy - 6);
+      ctx.lineTo(fx + ex * r + 9, fy - 1);
+      ctx.lineTo(fx + ex * r + 7, fy + 5);
+      ctx.lineTo(fx + ex * r - 8, fy + 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // Teeth.
+  ctx.fillStyle = C.BOSS_HORN;
+  ctx.beginPath();
+  for (let i = 0; i <= 6; i++) {
+    const x = fx - r * 0.35 + (i / 6) * r * 0.7;
+    const y = fy + r * 0.35 + (i % 2 === 0 ? 0 : 9);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.lineTo(fx + r * 0.35, fy + r * 0.28);
+  ctx.lineTo(fx - r * 0.35, fy + r * 0.28);
+  ctx.closePath();
+  ctx.fill();
+
+  // The shield, while any lamp is dark: a pale arch over its back.
+  if (!lit && e.state !== 'beaten') {
+    const shine = e.clankT > 0 ? 0.9 : 0.5 + 0.15 * Math.sin(time * 4);
+    ctx.globalAlpha = shine;
+    ctx.fillStyle = C.BOSS_SHIELD;
+    ctx.strokeStyle = 'rgba(220, 240, 255, 0.9)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 1.05, r * 1.45, r * 1.3, 0, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+
+  // The crown above it, unflipped so its lamps read left to right the same
+  // way the lamps on a door's pole read bottom to top.
+  const needs = e.needs;
+  const P = cfg.CIRCUIT;
+  const top = feet - r * 2 * squash - 30;
+  const n = needs.length;
+  const gap = P.LAMP_R * 2.8;
+  const w = n * gap + 10;
+  ctx.fillStyle = cfg.COLOURS.WALL;
+  ctx.strokeStyle = cfg.COLOURS.WALL_EDGE;
+  ctx.lineWidth = 2;
+  ctx.fillRect(e.x - w / 2, top - P.LAMP_R - 6, w, P.LAMP_R * 2 + 12);
+  ctx.strokeRect(e.x - w / 2, top - P.LAMP_R - 6, w, P.LAMP_R * 2 + 12);
+  needs.forEach((need, i) => {
+    const sid = parseNeed(need).id;
+    const s = level && level.senders.find((x) => x.id === sid);
+    lamp(ctx, e.x - (n - 1) * gap / 2 + i * gap, top, P.LAMP_R, s ? s.colour : C.LAMP_OFF, level ? lampLit(need, level.senders) : false, parseNeed(need).invert, cfg);
+  });
+  // Its health: a pip for each stomp still to take.
+  const total = e.phases.length;
+  for (let i = 0; i < total; i++) {
+    ctx.fillStyle = i < e.hp ? C.BOSS_SOFT : 'rgba(255, 255, 255, 0.35)';
+    ctx.beginPath();
+    ctx.arc(e.x - (total - 1) * 9 + i * 18, top - P.LAMP_R - 18, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Stars round a dazed head.
+  if (e.state === 'dazed') {
+    ctx.fillStyle = C.BOSS_EYE;
+    for (let i = 0; i < 3; i++) {
+      const a = time * 4 + i * (Math.PI * 2 / 3);
+      drawStar(ctx, e.x + Math.cos(a) * r * 0.9, feet - r * 2.3 + Math.sin(a) * 8, 6);
+    }
+  }
+}
+
+/** The boss's stones (a shadow first, then the stone) and its shockwaves. */
+function drawBossHazards(ctx, e, time, cfg) {
+  const C = cfg.COLOURS, B = cfg.BOSS;
+  for (const s of e.stones) {
+    const warn = Math.min(1, s.t / B.STONE_WARN);
+    ctx.fillStyle = C.SHADOW;
+    ctx.beginPath();
+    ctx.ellipse(s.x, s.land - 2, s.r * (0.6 + 0.8 * warn), 5 + 2 * warn, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (s.t < B.STONE_WARN) continue;
+    ctx.fillStyle = C.STONE;
+    ctx.strokeStyle = C.STONE_EDGE;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const rr = s.r * (0.85 + 0.15 * ((i * 37) % 3) / 2);
+      ctx.lineTo(s.x + Math.cos(a) * rr, s.y + Math.sin(a) * rr);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  for (const w of e.waves) {
+    ctx.fillStyle = C.WAVE;
+    ctx.strokeStyle = C.WAVE_EDGE;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(w.x - B.WAVE_W / 2, e.floor);
+    ctx.quadraticCurveTo(w.x - w.dir * 4, e.floor - B.WAVE_H * 2, w.x + B.WAVE_W / 2, e.floor);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
 function drawStar(ctx, cx, cy, s) {
   ctx.beginPath();
   for (let i = 0; i < 10; i++) {

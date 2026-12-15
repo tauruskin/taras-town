@@ -21,6 +21,7 @@ import { loadProgress, saveProgress, markWon, loadBest, saveBest, recordBest } f
 import { drawSpikes } from './hazards.js';
 import { drawEnemies } from './enemies.js';
 import { drawWires, drawSenders, drawReceivers } from './circuits.js';
+import { windState } from './levels.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -244,9 +245,11 @@ function frame(now) {
       //
       // Only when the flow did not start a new level on this step: a new ball
       // has `reviving` of 0 and a new camera was snapped in `levelBegan`.
-      const before = ball, revivingBefore = ball.reviving;
+      const before = ball, revivingBefore = ball.reviving, warpsBefore = ball.warps;
       flow.step(CONFIG.STEP);
       if (ball === before && revivingBefore === 0 && ball.reviving > 0) camera.snap(ball);
+      // A portal moves the ball in one step; the camera goes with it.
+      if (ball === before && ball.warps !== warpsBefore) camera.snap(ball);
       // A door or bridge the player just opened, off the edge: lean to show it.
       for (const r of level.opened) camera.reveal(r.x);
 
@@ -288,10 +291,25 @@ function draw() {
   drawSun();
   drawClouds();
   drawParallax();
+  // The sky darkens as the boss fight goes on (level.fx.dark), and the
+  // world in front of it stays bright, so the fight reads as a storm
+  // gathering without ever hiding the ball.
+  if (level.fx.dark > 0) {
+    ctx.fillStyle = `rgba(12, 6, 30, ${level.fx.dark})`;
+    ctx.fillRect(0, 0, cssW, cssH);
+  }
+  if (level.theme === 'storm') drawLightning();
 
   ctx.save();
-  // World -> screen: scale, then put the camera in the middle.
-  ctx.translate(cssW / 2, cssH / 2);
+  // World -> screen: scale, then put the camera in the middle. A boss's
+  // crash shakes it for a moment (level.fx.shake).
+  let sx = 0, sy = 0;
+  if (level.fx.shake > 0) {
+    const k = CONFIG.BOSS.SHAKE_PX * Math.min(1, level.fx.shake / CONFIG.BOSS.SHAKE);
+    sx = Math.sin(level.time * 91) * k;
+    sy = Math.cos(level.time * 77) * k;
+  }
+  ctx.translate(cssW / 2 + sx, cssH / 2 + sy);
   ctx.scale(scale, scale);
   ctx.translate(-camera.x, -camera.y);
 
@@ -300,7 +318,10 @@ function draw() {
   drawGround();
   drawWater();
   drawBelts();
+  drawIce();
   drawFans();
+  drawWind();
+  drawPortals();
   drawWalls();
   drawCrates();
   drawBreakables();
@@ -308,7 +329,7 @@ function draw() {
   drawCheckpoints();
   drawSenders(ctx, level, CONFIG);
   drawSpikes(ctx, level.spikes, CONFIG);
-  drawEnemies(ctx, level.enemies, level.time, CONFIG);
+  drawEnemies(ctx, level.enemies, level.time, CONFIG, level);
   drawParticles();
   drawPlatforms();
   drawPads();
@@ -319,6 +340,12 @@ function draw() {
   drawBall();
 
   ctx.restore();
+
+  // A bright flash when the boss is hit or beaten (level.fx.flash).
+  if (level.fx.flash > 0) {
+    ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.45, level.fx.flash * 0.6)})`;
+    ctx.fillRect(0, 0, cssW, cssH);
+  }
 
   // The screen dims while the ball is deflating and lifts again as it swells
   // back up. Both halves of it belong to ui.js, which owns this screen-space
@@ -365,6 +392,27 @@ function draw() {
  * does not scroll with the level at all — a sun this far away wouldn't
  * visibly move as the camera pans a few thousand units.
  */
+/**
+ * Far-off lightning in a storm sky: every few seconds a pale fork flickers
+ * behind the hills, on the level's clock, so it is the same on every try.
+ */
+function drawLightning() {
+  const t = level.time % 4.7;
+  if (t > 0.22 || Math.floor(t * 30) % 2 === 1) return;
+  const n = Math.floor(level.time / 4.7);
+  let x = cssW * (0.2 + ((n * 0.37) % 0.6)), y = 0;
+  ctx.strokeStyle = 'rgba(230, 233, 245, 0.8)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  for (let i = 0; i < 6; i++) {
+    x += ((i * 53 + n * 17) % 40) - 20;
+    y += cssH * 0.08;
+    ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
 function drawSun() {
   const C = CONFIG.COLOURS;
   const S = CONFIG.SUN;
@@ -634,9 +682,13 @@ function drawCrates() {
  * ones; every other level, and every key with no dusk twin, is unchanged.
  */
 const DUSK = { SKY_TOP: 'DUSK_TOP', SKY_LOW: 'DUSK_LOW', SUN: 'DUSK_SUN', HILL_FARTHEST: 'DUSK_HILL_FARTHEST', HILL_FAR: 'DUSK_HILL_FAR', HILL_NEAR: 'DUSK_HILL_NEAR' };
+// `theme: 'storm'` (level thirty): a stormy violet sky, a pale moon and dark hills.
+const STORM = { SKY_TOP: 'STORM_TOP', SKY_LOW: 'STORM_LOW', SUN: 'STORM_SUN', HILL_FARTHEST: 'STORM_HILL_FARTHEST', HILL_FAR: 'STORM_HILL_FAR', HILL_NEAR: 'STORM_HILL_NEAR' };
+const THEMES = { dusk: DUSK, storm: STORM };
 function tint(key) {
   const C = CONFIG.COLOURS;
-  return level && level.theme === 'dusk' && DUSK[key] ? C[DUSK[key]] : C[key];
+  const map = level && THEMES[level.theme];
+  return map && map[key] ? C[map[key]] : C[key];
 }
 
 /**
@@ -744,6 +796,155 @@ function drawFanAir() {
   }
   ctx.globalAlpha = 1;
   ctx.lineCap = 'butt';
+}
+
+/**
+ * Ice: a pale slab flush with the ground, a darker rim along its top and a
+ * few bright glints sliding slowly along it, so it reads as slippery.
+ */
+function drawIce() {
+  const C = CONFIG.COLOURS;
+  const I = CONFIG.ICE;
+  for (const k of level.ice) {
+    ctx.fillStyle = C.ICE;
+    ctx.fillRect(k.x, k.y, k.w, I.H);
+    ctx.fillStyle = C.ICE_EDGE;
+    ctx.fillRect(k.x, k.y, k.w, 4);
+    ctx.strokeStyle = C.ICE_SHINE;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    const shift = (level.time * 20) % I.SHINE;
+    for (let x = k.x + 12 + shift; x < k.x + k.w - 18; x += I.SHINE) {
+      ctx.beginPath();
+      ctx.moveTo(x, k.y + 9);
+      ctx.lineTo(x + 12, k.y + 9);
+      ctx.moveTo(x + 18, k.y + 9);
+      ctx.lineTo(x + 22, k.y + 9);
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  }
+}
+
+/**
+ * Wind: while a stretch blows, pale streaks fly across it the way it blows
+ * and green leaves tumble along with them. In the warning before a gust the
+ * leaves lie on the ground and shiver, which is the cue to wait or hurry.
+ * A small arrow flag at each end shows which way it will blow.
+ */
+function drawWind() {
+  const C = CONFIG.COLOURS;
+  const W = CONFIG.WIND;
+  for (const w of level.winds) {
+    const state = windState(w, level.time, CONFIG);
+    // The flag on a short pole at the upwind end: it points downwind and
+    // flutters while it blows, hangs while calm.
+    const px = w.dir > 0 ? w.x : w.x + w.w;
+    ctx.strokeStyle = C.WALL_EDGE;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(px, w.y);
+    ctx.lineTo(px, w.y - 70);
+    ctx.stroke();
+    const flap = state === 'blow' ? Math.sin(level.time * 25) * 5 : 0;
+    const len = state === 'calm' ? 14 : 30;
+    ctx.fillStyle = C.LEAF;
+    ctx.beginPath();
+    ctx.moveTo(px, w.y - 70);
+    if (state === 'calm') {
+      ctx.lineTo(px + w.dir * 6, w.y - 50);
+      ctx.lineTo(px, w.y - 52);
+    } else {
+      ctx.lineTo(px + w.dir * len, w.y - 63 + flap);
+      ctx.lineTo(px, w.y - 56);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    const n = W.STREAKS;
+    if (state === 'blow') {
+      ctx.strokeStyle = C.WIND;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < n; i++) {
+        const off = ((level.time * W.STREAK_SPEED + i * 0.37 * w.w) % w.w + w.w) % w.w;
+        const x = w.dir > 0 ? w.x + off : w.x + w.w - off;
+        const y = w.y - ((i * 0.61) % 1) * w.h * 0.9 - 14;
+        const a = Math.min(1, off / 60, (w.w - off) / 60);
+        ctx.globalAlpha = Math.max(0, a);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - w.dir * 46, y + Math.sin(level.time * 6 + i) * 3);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      ctx.lineCap = 'butt';
+    }
+    // Leaves: flying with the gust, or shivering where they lie.
+    ctx.fillStyle = C.LEAF;
+    ctx.strokeStyle = C.LEAF_EDGE;
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 5; i++) {
+      let x, y, a;
+      if (state === 'blow') {
+        const off = ((level.time * W.STREAK_SPEED * 0.8 + i * 0.29 * w.w) % w.w + w.w) % w.w;
+        x = w.dir > 0 ? w.x + off : w.x + w.w - off;
+        y = w.y - 20 - ((i * 0.43) % 1) * w.h * 0.7 + Math.sin(level.time * 9 + i) * 10;
+        a = level.time * 8 + i;
+      } else {
+        x = w.x + (w.w * (i + 0.5)) / 5;
+        y = w.y - 6;
+        a = state === 'warn' ? Math.sin(level.time * 40 + i) * 0.6 : 0.3;
+        if (state === 'warn') y -= Math.abs(Math.sin(level.time * 20 + i)) * 6;
+      }
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 9, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+/**
+ * Portals: each pair is two rings in one colour, a dark middle and a swirl
+ * of dashes turning inside, with a little dot orbiting both rings in step so
+ * the two read as a pair. A ring that just sent the ball flares.
+ */
+function drawPortals() {
+  const C = CONFIG.COLOURS;
+  const P = CONFIG.PORTAL;
+  for (const pr of level.portals) {
+    const colour = C[pr.colour] || C.PORTAL_A;
+    const flare = pr.flashT > 0 ? pr.flashT / 0.4 : 0;
+    for (const ring of [pr.a, pr.b]) {
+      ctx.fillStyle = C.PORTAL_CORE;
+      ctx.beginPath();
+      ctx.arc(ring.x, ring.y, P.R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = 6 + flare * 6;
+      ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      const spin = level.time * P.SPIN * Math.PI * 2;
+      for (let i = 0; i < 3; i++) {
+        const a = spin + (i * Math.PI * 2) / 3;
+        ctx.beginPath();
+        ctx.arc(ring.x, ring.y, P.R * (0.35 + i * 0.18), a, a + 1.6);
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+      const o = -spin * 0.5;
+      ctx.fillStyle = colour;
+      ctx.beginPath();
+      ctx.arc(ring.x + Math.cos(o) * (P.R + 10), ring.y + Math.sin(o) * (P.R + 10), 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
 }
 
 /**

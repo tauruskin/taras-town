@@ -29,7 +29,7 @@
 const { CONFIG } = await import('../../js/config.js');
 const { Ball } = await import('../../js/player.js');
 const { parFor } = await import('../../js/flow.js');
-const { LEVELS, loadLevel } = await import('../../js/levels.js');
+const { LEVELS, loadLevel, windState } = await import('../../js/levels.js');
 const { spikeHeight } = await import('../../js/hazards.js');
 
 let failures = 0;
@@ -1201,6 +1201,9 @@ function runner16(level, lead, waits = []) {
  *                     ball is too close to make one
  *   { to: X }         come to a stop at X
  *   { wait: f }       hold still until f(level, ball) is true
+ *                     (with `at: X`, a ball that starts past X skips it)
+ *   { fn: f }         f(level, ball, mem) gives the input, or DONE when the
+ *                     step is over: for the boss, whose fight is no list
  *
  * A wrong step is a stuck ball, which the finish check reports as a level
  * not finished — so the steps are the puzzle's answer, and they are proved.
@@ -1231,6 +1234,7 @@ function scripted(level, lead, steps) {
       if (st.wait(level, ball)) return DONE;
       return steer(ball, mem.x);
     }
+    if (st.fn) return st.fn(level, ball, mem, DONE, steer);
     if (st.hit) {
       const s = sender(st.hit);
       if (mem.p0 === undefined) { mem.p0 = s.pressed; mem.left0 = s.left; }
@@ -1269,7 +1273,7 @@ function scripted(level, lead, steps) {
   // Where a step happens, to skip what lies behind a ball that starts at a
   // checkpoint: its senders were reset there, but they drive only doors it
   // has already passed.
-  const where = (st) => st.run ?? st.to ?? sender(st.hit || st.hop)?.x;
+  const where = (st) => st.run ?? st.to ?? st.at ?? sender(st.hit || st.hop)?.x;
   let started = false;
   return (ball) => {
     if (!started) {
@@ -1285,6 +1289,59 @@ function scripted(level, lead, steps) {
     return run(ball);
   };
 }
+
+// Wind waits for level twenty-nine: a stretch that will not blow for the
+// next `secs` seconds, and a gust that has only just begun.
+const calmFor = (wi, secs) => (level) => {
+  const w = level.winds[wi];
+  for (let dt = 0; dt <= secs; dt += 0.05) if (windState(w, level.time + dt, CONFIG) === 'blow') return false;
+  return true;
+};
+const gustFrom = (wi) => (level) => {
+  const w = level.winds[wi];
+  return windState(w, level.time, CONFIG) === 'blow' && windState(w, level.time - 0.1, CONFIG) !== 'blow';
+};
+
+// The boss fight's moves (level thirty). Each is a { fn } step.
+//
+// stand(x, top): come to rest at x on the surface whose top is `top`,
+// hopping up onto it from below when it is higher than the ball, and
+// rolling off whatever the ball is on when it is lower.
+const stand = (x, top) => (level, ball, mem, DONE, steer) => {
+  const R = CONFIG.BALL.R;
+  const onIt = ball.grounded && Math.abs(ball.y + R - top) < 6;
+  if (onIt && Math.abs(ball.x - x) < 14 && Math.abs(ball.vx) < 40) return DONE;
+  const want = steer(ball, x);
+  if (ball.grounded && ball.y + R > top + 6 && Math.abs(ball.x - x) < 190 && Math.abs(ball.x - x) > 40) want.jump = true;
+  return want;
+};
+// leapOver(x): a running jump towards x, done once landed past it.
+const leapOver = (x) => (level, ball, mem, DONE) => {
+  const dir = Math.sign(x - (mem.x0 ??= ball.x));
+  if (mem.air && ball.grounded && (ball.x - x) * dir > 0) return DONE;
+  if (!ball.grounded) mem.air = true;
+  return { ...(dir > 0 ? { right: true } : { left: true }), jump: ball.grounded && !mem.air };
+};
+// until(f): hold still where the ball is until f(boss, level, ball).
+const until = (f) => (level, ball, mem, DONE, steer) => {
+  mem.x ??= ball.x;
+  if (f(level.boss, level, ball)) return DONE;
+  return steer(ball, mem.x);
+};
+// stomp(dir): roll off the block onto the dazed boss; done once it has
+// taken the stomp.
+const stomp = (dir) => (level, ball, mem, DONE) => {
+  const b = level.boss;
+  mem.hp ??= b.hp;
+  if (b.hp < mem.hp) return DONE;
+  return dir > 0 ? { right: true } : { left: true };
+};
+// fanUp(x, top): stand in the fan's column until lifted above `top`.
+const fanUp = (x, top) => (level, ball, mem, DONE, steer) => {
+  if (ball.y + CONFIG.BALL.R < top - 10) return DONE;
+  return steer(ball, x);
+};
+const stonesGone = (b) => b.stones.length === 0;
 
 const ROUTES = {
   // Level one: run, then stop at the last gap, wait for the platform, ride it
@@ -1715,6 +1772,47 @@ const ROUTES = {
   ]),
   // Level twenty-eight: the long timer, then the short one from behind;
   // light p, put q out from behind for the bridge.
+  // Level twenty-nine: wait out the gust over the first gap; through the
+  // wall by the rings, up to light k on the ledge, put m out for the door;
+  // wait for the gust behind over the wide gap; the timer fan; cross the
+  // second ice in a calm; the last rings over the pit.
+  29: (level, lead) => scripted(level, lead, [
+    { run: 3000 }, { to: 3150 }, { wait: calmFor(0, 1.6), at: 3150 },
+    { run: 5450 }, { hit: 'k' }, { hop: 'k' }, { hit: 'm', want: false },
+    { run: 7150 }, { to: 7250 }, { wait: gustFrom(1), at: 7250 },
+    { run: 9150 }, { hop: 'f' }, { hit: 'f' },
+    { run: 10780 }, { to: 10820 }, { wait: calmFor(2, 2.9), at: 10820 },
+  ]),
+  // Level thirty, the boss: wait out the gust, then the fight, phase by
+  // phase. Each phase: set the crown's toggles out of its sight, stand on a
+  // block until it charges and crashes, stomp it, and keep clear of the
+  // stones and shockwaves that follow.
+  30: (level, lead) => scripted(level, lead, [
+    { run: 1150 }, { to: 1200 }, { wait: calmFor(0, 1.6), at: 1200 },
+    { run: 2550 },
+    // Phase one: light a.
+    { fn: stand(2840, 690) }, { fn: stand(2720, 600) }, { hit: 'a' },
+    { fn: stand(2830, 690) }, { fn: until((b) => b.state === 'dazed') }, { fn: stomp(1) },
+    // Phase two: put a out, cross while it is dazed, light b.
+    { fn: stand(2840, 690) }, { fn: until((b) => b.state === 'walk') },
+    { fn: stand(2720, 600) }, { hit: 'a' },
+    { fn: stand(2830, 690) }, { fn: until((b) => b.state === 'dazed') },
+    { fn: leapOver(3000) }, { fn: stand(4320, 690) }, { fn: stand(4440, 600) }, { hit: 'b' },
+    { fn: stand(4330, 690) }, { fn: until((b) => b.state === 'dazed') },
+    { fn: stand(4410, 690) }, { fn: until(stonesGone) }, { fn: stomp(-1) },
+    { fn: stand(4330, 690) }, { fn: until((b) => b.state === 'walk' && stonesGone(b)) },
+    // Phase three: c out from the fan's platform, then a lit again.
+    { fn: stand(4330, 690) }, { fn: until((b) => b.state === 'dazed') },
+    { fn: leapOver(4180) }, { fn: fanUp(3580, 400) },
+    { fn: stand(3760, 400) }, { hit: 'c', want: false },
+    { fn: stand(3700, 400) }, { fn: until((b) => b.x > 3950 && b.state === 'walk') },
+    { fn: stand(2840, 690) }, { fn: until((b) => b.state === 'dazed') },
+    { fn: stand(2720, 600) }, { hit: 'a' }, { fn: stand(2740, 600) }, { fn: until((b) => stonesGone(b)) },
+    { fn: stand(2830, 690) }, { fn: stomp(1) },
+    // Out: back up onto b's ledge and jump its post through the open door.
+    { fn: stand(4320, 690) }, { fn: stand(4440, 600) }, { fn: leapOver(4600) },
+    { run: 4800 },
+  ]),
   28: (level, lead) => scripted(level, lead, [
     { run: 2900 }, { hit: 'a' }, { hop: 'a' }, { hop: 'b' }, { hit: 'b' },
     { run: 7550 }, { hit: 'p' }, { hop: 'p' }, { hop: 'q' }, { hit: 'q' }, { run: 11300 },
@@ -1804,7 +1902,7 @@ const DELAYS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5];
 // Levels sixteen to twenty count hearts too: runner16 is meant to get
 // through them without a scratch, so a heart lost is a jump that suits the
 // level no longer.
-const COUNTS_HEARTS = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]);
+const COUNTS_HEARTS = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
 
 // Levels shown finishable by a person playing them, not by a route here.
 // Each entry is a deliberate, dated decision; a level only goes in this list

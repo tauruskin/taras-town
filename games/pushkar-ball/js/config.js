@@ -392,6 +392,77 @@ export const CONFIG = {
     STREAK_SPEED: 260, // px/s the drawn streaks rise
   },
 
+  // Ice (level twenty-nine on): a pale slab flush with the ground, laid
+  // before it like a belt so it wins the colinear tie. On it the ball keeps
+  // almost all of its speed when no button is held, and a held button only
+  // gets a little grip, so a run-up takes longer and a stop takes much
+  // longer. Like every carrier it owes dx, dy, vx and vy, all zero.
+  ICE: {
+    H: 24,            // solid depth below the surface, buried like a belt's
+    GRIP: 0.35,       // fraction of ACCEL a held button gets on ice
+    FRICTION: 0.35,   // per second, in place of GROUND_FRICTION
+    SHINE: 70,        // px between the drawn shine marks
+  },
+
+  // Wind (level twenty-nine on): a stretch of air that blows sideways on a
+  // schedule of level time, like a platform, so it blows at the same moments
+  // on every attempt. `dir` is which way it pushes. For WARN seconds before
+  // it starts, its leaves stir, which is the warning. While it blows it adds
+  // PUSH px/s^2 to the ball's sideways speed: more than the ball's own air
+  // steering, less than its grip on the ground, so a jump into it is blown
+  // back and a roll into it only crawls.
+  WIND: {
+    PUSH: 1300,       // px/s^2 while blowing
+    MAX: 520,         // px/s, the fastest it will blow the ball along
+    WARN: 0.8,        // s of stirring leaves before a gust
+    STREAKS: 9,       // drawn streaks across the stretch
+    STREAK_SPEED: 520, // px/s the drawn streaks fly
+  },
+
+  // Portals (level twenty-nine on): a pair of rings. Roll into one and the
+  // ball comes out of the other at the same speed; it must leave that ring
+  // before either will take it again, so it never flickers back and forth.
+  PORTAL: {
+    R: 38,            // drawn radius of a ring
+    TAKE: 24,         // px from a ring's centre that takes the ball
+    SPIN: 2.4,        // turns per second of the drawn swirl
+  },
+
+  // The boss of level thirty: a big horned beast that charges like a
+  // charger, wears a crown of lamps, and can only be stomped while it is
+  // dazed AND every lamp on its crown is lit. Three phases, one per stomp;
+  // each phase reads its own entry of these. See enemies.js's makeBoss.
+  BOSS: {
+    R: 46,                    // half its hit box
+    WALK: [100, 130, 160],    // px/s it paces, by phase
+    CHARGE: [430, 500, 560],  // px/s of a charge, by phase
+    WINDUP: [1.1, 0.85, 0.65], // s of stamping before a charge, by phase
+    DAZED: [5.0, 4.3, 3.8],   // s it sits dazed after a crash, by phase
+    SEE: 1400,                // px it notices the ball across its floor
+    LEVEL_TOL: 70,            // px of height still "on its floor"
+    ROAR: 1.6,                // s it roars on waking
+    HURT: 1.0,                // s it reels after a good stomp
+    ANGRY: 1.4,               // s it stamps between phases
+    CLANK_BOUNCE: 520,        // px/s up for a ball that lands on it, lamps unlit
+    STOMP_BOUNCE: 700,        // px/s up for a good stomp
+    // Stones the roof drops when it crashes, by phase: how many, and how far
+    // apart, centred on where the ball was.
+    STONES: [0, 3, 5],
+    STONE_GAP: 170,
+    STONE_WARN: 0.9,          // s a stone's shadow shows before it falls
+    STONE_R: 18,
+    STONE_DROP: 520,          // px above the floor a stone falls from
+    // The shockwave it sends both ways along the floor as it lands from an
+    // angry stamp (before phases two and three).
+    WAVE_SPEED: 380,
+    WAVE_H: 26,
+    WAVE_W: 34,
+    WAVE_RANGE: 900,
+    SHAKE: 0.5,               // s of screen shake on a crash
+    SHAKE_PX: 9,              // px of it, at its strongest
+    DARK: [0.0, 0.18, 0.32],  // how far the arena darkens, by phase
+  },
+
   // ---------------------------------------------------------------------
   // Failing
   // ---------------------------------------------------------------------
@@ -484,6 +555,7 @@ export const CONFIG = {
   // so its par is a hand estimate from its length.
   // Levels twenty-one to twenty-five are puzzles, so their par is the
   // scripted run times two: a first-time player needs a moment to think.
+  // So is level thirty, the boss: its par is its scripted run times two.
   SCORE: {
     FINISH: 1000,
     POP: 100,
@@ -494,7 +566,7 @@ export const CONFIG = {
       1: 75, 2: 60, 3: 70, 4: 65, 5: 50, 6: 80, 7: 60, 8: 55, 9: 55, 10: 55,
       11: 60, 12: 40, 13: 30, 14: 30, 15: 70, 16: 30, 17: 30, 18: 40, 19: 30, 20: 35,
       21: 30, 22: 45, 23: 50, 24: 35, 25: 35,
-      26: 50, 27: 50, 28: 55,
+      26: 50, 27: 50, 28: 55, 29: 70, 30: 100,
     },
     // The running score during play, top-centre, clear of the hearts on the
     // left and the corner buttons on the right. Digits only.
@@ -1039,6 +1111,37 @@ export const CONFIG = {
     DUSK_HILL_FARTHEST: '#A9B8D6',
     DUSK_HILL_FAR: '#6F9F8A',
     DUSK_HILL_NEAR: '#4F8F64',
+    ICE: '#CDEBFA',
+    ICE_EDGE: '#7FB6D6',
+    ICE_SHINE: 'rgba(255, 255, 255, 0.9)',
+    WIND: 'rgba(255, 255, 255, 0.7)',
+    LEAF: '#7CC36A',
+    LEAF_EDGE: '#4F8F3E',
+    PORTAL_A: '#3FD3E0',     // the first pair of rings: teal
+    PORTAL_B: '#A57BF2',     // the second: violet
+    PORTAL_C: '#F2D14B',     // the third: gold
+    PORTAL_CORE: 'rgba(20, 30, 70, 0.75)',
+    BOSS: '#5B3E9E',
+    BOSS_EDGE: '#2E1F5A',
+    BOSS_BELLY: '#8E79C9',
+    BOSS_HORN: '#E8D9A8',
+    BOSS_EYE: '#FFD23F',
+    BOSS_SHIELD: 'rgba(130, 200, 255, 0.45)',
+    BOSS_SOFT: '#7FE3B0',    // the soft spot on its back, once its lamps are lit
+    BOSS_POP: '#B8A3F0',
+    BOSS_POP_EDGE: '#5B3E9E',
+    STONE: '#8C8F99',
+    STONE_EDGE: '#4F525C',
+    SHADOW: 'rgba(20, 20, 40, 0.35)',
+    WAVE: 'rgba(170, 150, 255, 0.85)',
+    WAVE_EDGE: '#5B3E9E',
+    // The storm the boss's level is played under (`theme: 'storm'`).
+    STORM_TOP: '#1D1840',
+    STORM_LOW: '#5A4F8C',
+    STORM_SUN: '#E6E9F5',   // a pale moon
+    STORM_HILL_FARTHEST: '#3D3770',
+    STORM_HILL_FAR: '#35505E',
+    STORM_HILL_NEAR: '#2F5A49',
     DIM: '#0B1E2A',      // what the screen dims towards during a deflate
     // The results panel. Every one of these was checked by hand against
     // IS_BALL in tests/browser/_helpers.mjs, which calls a pixel the ball when

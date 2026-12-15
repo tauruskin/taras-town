@@ -355,6 +355,7 @@ for (const data of LEVELS) {
     if (s.kind !== 'plate' && s.face !== 'left' && s.face !== 'right') fail(`level ${data.id}: button '${s.id}' faces '${s.face}'`);
   }
   for (const r of [...level.gates, ...level.bridges]) {
+    if (r.boss) continue;    // wired to the boss, not to a sender
     if (!r.needs.length) fail(`level ${data.id}: a ${r.kind} at x=${r.x} needs nothing, so it can never open`);
     for (const n of r.needs) {
       const s = level.senders.find((x) => x.id === parseNeed(n).id);

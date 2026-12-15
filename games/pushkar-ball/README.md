@@ -16,7 +16,7 @@ else from them — no artwork, no names, no level layouts.
 
 ## What is here, and what is not
 
-**Twenty-eight levels**, chosen from a level-select screen rather than played
+**Thirty levels**, chosen from a level-select screen rather than played
 in a fixed order: level one is always open, and finishing a level opens the
 next one. A tile shows its level's number, a star once it is finished, three
 small stars for the best run so far, a highlight
@@ -591,6 +591,44 @@ bridge or two.
   gap; two timers for one door; plank stairs, a walker and a fan out of a
   shaft; a bug to roll under and a bridge of two toggles; a backwards belt, a
   bounce pad onto a toothed shelf and one last walker.
+
+## Levels twenty-nine and thirty
+
+Level twenty-nine is the longest yet, and level thirty is a boss. They bring
+four new things, each in `config.js` under its own name:
+
+- **Ice** (`ICE`): a pale slab the ball grips badly. It is slow to get going
+  on and slides a long way when let go, so a stop has to start early.
+- **Gusts** (`WIND`): a stretch of air marked by a flag, blowing one way on a
+  fixed cycle, then warning (the flag shivers) and going calm. Leaves and
+  streaks show it blowing. Rolling into a gust is slow going; rolling with it
+  is faster than the ball can go alone. A gust that blows back over a pit is
+  crossed in the calm.
+- **Portals** (`PORTAL`): two rings of one colour. Roll into one and come out
+  of the other; a ring you came out of takes nothing until you have left it.
+- **The boss** (`BOSS`): a big horned beast with a crown of lamps. It sleeps
+  until the ball passes its wake line, then the door behind the ball shuts and
+  it walks, winds up and charges. A charge into a stone block dazes it, and
+  only then can it be stomped — and the stomp only counts when every lamp on
+  its crown is lit; with one dark it clanks and throws the ball off. Each
+  stomp makes it hop and land with a shockwave along the ground, then starts a
+  new phase with a new crown to light, a faster charge, stones that fall after
+  each crash (their shadows grow first) and a darker sky. The screen shakes and flashes at each blow, and lightning
+  forks across the storm sky. The door out opens once it is beaten.
+
+- **29, the long dusk.** About fourteen thousand units: a belt, a walker and a
+  bug over a gap; a gust over a pit to wait out; ice with teeth at its end;
+  portals through a wall and up onto a ledge; a door of two toggles (light one,
+  put the other out from behind); crumbling planks over a gap and a tailwind
+  to ride across another; a timer for a fan up to a walker's ledge; a gust
+  over ice to cross in the calm; a portal over a backwards belt and a bounce
+  pad up to a toothed shelf.
+- **30, the storm.** A short storm road (a belt, ice, teeth and a gust over a
+  pit), then the arena. Three phases, three crowns to work out: first light
+  `a` by the left block; then put `a` out and light `b` by the right block;
+  then put `c` out — it sits on a high platform reached only by the fan,
+  which runs on `b` — and light `a` again. The par is the scripted run times
+  two, as for the puzzles.
 
 ## Levels are data
 

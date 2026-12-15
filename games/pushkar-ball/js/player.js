@@ -29,6 +29,9 @@ export class Ball {
     this.jumped = false;    // jumped THIS step
     this.everJumped = false; // jumped at any point — for tests asking "did it?"
 
+    this.warps = 0;         // portal trips so far; main.js snaps the camera on a new one
+    this.portalLock = null; // the ring it came out of, until it has left it
+
     this.dying = 0;         // seconds of deflating left
     this.reviving = 0;      // seconds of re-inflating left
 
@@ -94,6 +97,7 @@ export class Ball {
     this.coyote = 0;
     this.buffer = 0;
     this.platform = null;
+    this.portalLock = null;
     this.dying = 0;
     this.reviving = 0;
     // A moment of safety as it reappears, blinking as after a hit.
@@ -243,12 +247,27 @@ export class Ball {
 
     // --- along the ground -------------------------------------------------
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    // On ice a held button gets only a little grip, and letting go hardly
+    // slows the ball at all (level twenty-nine on).
+    const onIce = this.grounded && this.platform && this.platform.ice;
+    // Wind pushes the ball along, up to WIND.MAX, and never slows it past
+    // that: a ball already going faster than the gust keeps its speed. Rolling
+    // with a gust, the ball's own top speed rises to the gust's.
+    const push = level.windPush ? level.windPush(this) : 0;
+    const top = push && Math.sign(push) === dir ? C.WIND.MAX : C.MAX_SPEED;
     if (dir) {
-      this.vx += dir * C.ACCEL * (this.grounded ? 1 : C.AIR_ACCEL) * dt;
-      if (Math.abs(this.vx) > C.MAX_SPEED) this.vx = Math.sign(this.vx) * C.MAX_SPEED;
+      this.vx += dir * C.ACCEL * (this.grounded ? (onIce ? C.ICE.GRIP : 1) : C.AIR_ACCEL) * dt;
+      if (Math.abs(this.vx) > top) this.vx = Math.sign(this.vx) * top;
     } else if (this.grounded) {
       // Rolling to a stop. Expressed as a rate, so it does not depend on dt.
-      this.vx -= this.vx * Math.min(1, C.GROUND_FRICTION * dt);
+      this.vx -= this.vx * Math.min(1, (onIce ? C.ICE.FRICTION : C.GROUND_FRICTION) * dt);
+    }
+    if (push) {
+      const way = Math.sign(push);
+      const before = this.vx * way;
+      let v = before + Math.abs(push) * dt;
+      if (v > C.WIND.MAX) v = Math.max(before, C.WIND.MAX);
+      this.vx = v * way;
     }
 
     // --- the jump ---------------------------------------------------------
@@ -341,6 +360,18 @@ export class Ball {
     }
 
     this.spin += (this.vx / this.r) * dt;
+
+    // --- portals -----------------------------------------------------------
+    // Into a ring and out of its twin, at the same speed. Nothing else about
+    // the ball changes: a portal is a doorway, not a launcher.
+    const out = level.warp ? level.warp(this) : null;
+    if (out) {
+      this.x = out.x;
+      this.y = out.y;
+      this.platform = null;
+      this.grounded = false;
+      this.warps++;
+    }
 
     // --- shove a crate ----------------------------------------------------
     //

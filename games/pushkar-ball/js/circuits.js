@@ -241,7 +241,7 @@ function senderLampAt(s, cfg) {
   return capCentre(s, cfg);
 }
 
-function lamp(ctx, x, y, r, colour, lit, ring, cfg) {
+export function lamp(ctx, x, y, r, colour, lit, ring, cfg) {
   const C = cfg.COLOURS;
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);

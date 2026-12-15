@@ -351,6 +351,19 @@ is in its own README; these are the things to know before touching it.
   the move. A flier is the one enemy that comes back after a pop
   (`RETURN`, never on top of the ball), because its gaps cannot be crossed
   without it. Routes for these levels are `runner16` in `finish.mjs`.
+- **Ice, gusts, portals and the boss (levels 29-30).** An ice slab is a
+  carrier like a belt (all four fields zero) and only changes grip and
+  friction in `player.js`. A gust is not a collider: `level.windPush` is a
+  push added after the input clamp, and holding with a gust may go up to
+  `WIND.MAX`. A portal is not a collider either: `level.warp` moves the ball
+  and `ball.portalLock` stops the far ring throwing it back; `main.js` snaps
+  the camera when `ball.warps` changes. The boss is a state machine in
+  `enemies.js` like the others; its stomp counts only with every lamp of the
+  phase's `needs` lit (`onStomp`), its gates use `boss: 'fight' | 'won'`
+  instead of `needs` (so the `levels` wiring check skips them), and its screen
+  effects go through `level.fx` (shake, flash, dark), which only `main.js`
+  draws. Routes for these levels are `scripted` steps with `{ fn }` helpers in
+  `finish.mjs`; `offline/storm` tests each thing alone.
 - **A crate flips a shell by kicking the shell out from under it**, not by
   sliding the crate off. The shell is not a collider, so the crate lands on
   the floor through it; moving the shell through `physics.step` leaves the

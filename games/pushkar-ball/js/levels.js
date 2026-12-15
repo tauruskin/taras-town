@@ -19,7 +19,7 @@ import { CONFIG } from './config.js';
 // Hazards are geometry, not colliders, so this brings in a hit test and
 // nothing that touches the segment world or the DOM.
 import { hitsSpikes, spikeHit, spikeHeight, circleHitsBox } from './hazards.js';
-import { makeWalker, makeRoller, makePopper, makeCharger, makeShell, makeFlier, enemyHit, projectileHit } from './enemies.js';
+import { makeWalker, makeRoller, makePopper, makeCharger, makeShell, makeFlier, makeBoss, enemyHit, projectileHit } from './enemies.js';
 // The wiring: senders and the needs logic. circuits.js imports nothing, so
 // this adds no cycle and nothing that touches the DOM.
 import { makeSender, postBox, updateSenders, resetSenders as clearSenders, powered, warning, rampToward } from './circuits.js';
@@ -2807,6 +2807,218 @@ export const LEVELS = [
       { x: 8900, y: 760 },
     ],
   },
+  // Level twenty-nine, the long storm road: the longest level so far, and
+  // where three new things arrive. Ice keeps the ball sliding; gusts of wind
+  // blow on a clock, against the ball over two gaps (wait for the leaves to
+  // settle, then go) and behind it over one gap too wide to jump without it
+  // (wait for the gust, then go with it); and portal rings take the ball
+  // through a wall, up onto a ledge where a toggle waits, and over a pit at
+  // the end. In between: a belt, plank walls, crumbling planks, a timer fan,
+  // a door that wants one toggle lit and one put out, walkers and a pad.
+  {
+    id: 29,
+    theme: 'dusk',
+    bounds: { w: 14500, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 14350, y: 760 },
+
+    ground: [
+      [[40, 760], [2200, 760]],
+      [[2650, 760], [3400, 760]],
+      [[3640, 760], [6400, 760]],
+      [[7000, 760], [7700, 760]],
+      [[8020, 760], [9600, 760]],
+      [[10720, 760], [12100, 760]],
+      [[12500, 760], [14460, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 14460, y: 0, w: 40, h: 1080 },
+      // The wall only the first pair of portal rings gets through.
+      { x: 4700, y: 360, w: 40, h: 400 },
+      // The ledge the second pair of rings lifts the ball onto.
+      { x: 5340, y: 420, w: 260, h: 340 },
+      // The ledge the fan lifts the ball onto.
+      { x: 9720, y: 460, w: 1000, h: 300 },
+      { x: 13470, y: 560, w: 600, h: 200 },
+    ],
+
+    belts: [
+      { x: 400, y: 760, w: 400, speed: 200 },
+      { x: 12700, y: 760, w: 500, speed: -180 },
+    ],
+
+    ice: [
+      { x: 3900, y: 760, w: 600 },
+      { x: 11000, y: 760, w: 800 },
+    ],
+
+    winds: [
+      // Against the ball over the first gap: 2s of gust every 4s.
+      { x: 3250, y: 760, w: 550, h: 400, dir: -1, period: 4, on: 2 },
+      // Behind it over the wide gap: only a jump with the gust gets across.
+      { x: 7400, y: 760, w: 760, h: 400, dir: 1, period: 4, on: 2, phase: 0.5 },
+      // Against it along the second ice: cross in the calm, or slide back.
+      { x: 10900, y: 760, w: 1000, h: 300, dir: -1, period: 5, on: 2 },
+    ],
+
+    portals: [
+      { a: { x: 4600, y: 740 }, b: { x: 4850, y: 740 } },
+      { a: { x: 5150, y: 740 }, b: { x: 5400, y: 330 } },
+      { a: { x: 12030, y: 740 }, b: { x: 12580, y: 740 } },
+    ],
+
+    pads: [
+      { x: 13250, y: 760, w: CONFIG.BOUNCE.W },
+    ],
+
+    breakables: [
+      { x: 1500, y: 560, w: 30, h: 200 },
+    ],
+
+    crumbles: [
+      { x: 6400, y: 760, w: 150 },
+      { x: 6550, y: 760, w: 150 },
+      { x: 6700, y: 760, w: 150 },
+      { x: 6850, y: 760, w: 150 },
+    ],
+
+    fans: [
+      { x: 9600, y: 760, w: 120, h: 440, needs: ['f'] },
+    ],
+
+    spikes: [
+      { x: 1850, y: 760, w: 90 },
+      { x: 4200, y: 760, w: 90 },
+      { x: 13820, y: 560, w: 90 },
+    ],
+
+    senders: [
+      { id: 'k', kind: 'toggle', x: 5540, y: 420, face: 'left' },
+      { id: 'm', kind: 'toggle', x: 5750, y: 760, face: 'right', on: true },
+      { id: 'f', kind: 'timer', x: 9350, y: 760, face: 'right', time: 4 },
+    ],
+
+    gates: [
+      { x: 5950, y: 560, w: 40, h: 200, needs: ['k', '!m'] },
+    ],
+
+    bridges: [],
+
+    platforms: [],
+
+    enemies: [
+      { kind: 'walker', x: 1150, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'flier', x: 2430, y: 700, dist: 30, period: 2.4 },
+      { kind: 'walker', x: 8450, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 10400, y: 460 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 14100, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+    ],
+
+    checkpoints: [
+      { x: 3870, y: 760 },
+      { x: 6150, y: 760 },
+      { x: 9950, y: 460 },
+    ],
+  },
+  // Level thirty, the boss. A short storm road (ice, teeth, a gust over a
+  // gap) to the arena, where a great horned beast sleeps. Step in and it
+  // roars, and the gate behind comes down. It charges anything on its floor;
+  // standing on a stone block makes it crash into the block and sit dazed,
+  // and only then can it be stomped, and only while every lamp on its crown
+  // is lit. The lamps are wired to three toggles: one on a ledge over each
+  // block, one on a high platform only the fan (wired to the right toggle)
+  // reaches. Its three crowns want, in turn: the left toggle lit; the left
+  // put out and the right lit; then left and right lit and the high one out.
+  // From the second crown its crashes shake stones from the roof (their
+  // shadows show where), and each stomp sends shockwaves along the floor.
+  {
+    id: 30,
+    theme: 'storm',
+    bounds: { w: 4900, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 4760, y: 760 },
+
+    ground: [
+      [[40, 760], [1400, 760]],
+      [[1640, 760], [3520, 760]],
+      [[3640, 760], [4860, 760]],
+    ],
+
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 4860, y: 0, w: 40, h: 1080 },
+      // The two stone blocks the boss crashes into.
+      { x: 2720, y: 690, w: 150, h: 70 },
+      { x: 4290, y: 690, w: 150, h: 70 },
+      // The ledges over them, each with a toggle.
+      { x: 2640, y: 600, w: 140, h: 24 },
+      { x: 4380, y: 600, w: 140, h: 24 },
+      // The high platform the fan lifts the ball onto.
+      { x: 3660, y: 400, w: 260, h: 24 },
+    ],
+
+    belts: [
+      { x: 300, y: 760, w: 300, speed: 200 },
+    ],
+
+    ice: [
+      { x: 700, y: 760, w: 500 },
+    ],
+
+    winds: [
+      { x: 1250, y: 760, w: 550, h: 400, dir: -1, period: 4.5, on: 2 },
+    ],
+
+    portals: [],
+
+    pads: [],
+
+    breakables: [],
+
+    crumbles: [],
+
+    fans: [
+      { x: 3520, y: 760, w: 120, h: 520, needs: ['b'] },
+    ],
+
+    spikes: [
+      { x: 950, y: 760, w: 90 },
+    ],
+
+    senders: [
+      { id: 'a', kind: 'toggle', x: 2640, y: 600, face: 'right' },
+      { id: 'b', kind: 'toggle', x: 4490, y: 600, face: 'left' },
+      { id: 'c', kind: 'toggle', x: 3890, y: 400, face: 'left', on: true },
+    ],
+
+    gates: [
+      // Down behind the ball while the boss fights; up once it is beaten.
+      { x: 2600, y: 480, w: 40, h: 280, boss: 'fight' },
+      { x: 4520, y: 480, w: 40, h: 280, boss: 'won' },
+    ],
+
+    bridges: [],
+
+    platforms: [],
+
+    enemies: [
+      {
+        kind: 'boss', x: 3800, y: 760 - CONFIG.BOSS.R, dir: -1,
+        from: 2916, to: 4244, arena: [2640, 4520], wake: 2660,
+        phases: [
+          { needs: ['a'] },
+          { needs: ['!a', 'b'] },
+          { needs: ['a', 'b', '!c'] },
+        ],
+      },
+    ],
+
+    checkpoints: [
+      { x: 2350, y: 760 },
+    ],
+  },
 ];
 
 /**
@@ -3347,6 +3559,22 @@ class Level {
     // its pole is lit, exactly like a gate opens (levels twenty-one on).
     this.fans = (data.fans || []).map((d) => ({ kind: 'fan', x: d.x, y: d.y, w: d.w, h: d.h, needs: d.needs || [], on: !(d.needs && d.needs.length) }));
     for (const f of this.fans) segs.push(...boxSegments(f.x, f.y, f.w, CONFIG.FAN.H));
+    // Ice is flush with the ground exactly as a belt is, and built before it
+    // for the same reason. The slab is its own owner, so player.js can tell
+    // "standing on ice" from the contact, and carries the four carrier
+    // fields, all zero, because the ball records it as its platform.
+    this.ice = (data.ice || []).map((d) => ({ x: d.x, y: d.y, w: d.w, ice: true, dx: 0, dy: 0, vx: 0, vy: 0 }));
+    for (const k of this.ice) {
+      const iceSegs = boxSegments(k.x, k.y, k.w, CONFIG.ICE.H);
+      for (const s of iceSegs) s.owner = k;
+      segs.push(...iceSegs);
+    }
+    // Wind and portals are not colliders at all; see windPush and warp.
+    this.winds = (data.winds || []).map((d) => ({
+      x: d.x, y: d.y, w: d.w, h: d.h, dir: d.dir || 1,
+      period: d.period, on: d.on, phase: d.phase || 0,
+    }));
+    this.portals = (data.portals || []).map((d, i) => ({ a: { ...d.a }, b: { ...d.b }, colour: d.colour || ['PORTAL_A', 'PORTAL_B', 'PORTAL_C'][i % 3] }));
 
     // Pads above must stay ordered before this loop (see the comment there)
     // — moving them after it would silently un-launch any pad flush with
@@ -3441,8 +3669,13 @@ class Level {
     // to move it and so needs to know the level (`this`, below) rather than
     // just its own starting data.
     // The charger moves the same way the roller does.
-    const MAKERS = { walker: makeWalker, roller: makeRoller, popper: makePopper, charger: makeCharger, shell: makeShell, flier: makeFlier };
+    const MAKERS = { walker: makeWalker, roller: makeRoller, popper: makePopper, charger: makeCharger, shell: makeShell, flier: makeFlier, boss: makeBoss };
     this.enemies = (data.enemies || []).map((e) => MAKERS[e.kind](e, CONFIG));
+    // Level thirty's boss, if there is one. Its gates and its effects ask it.
+    this.boss = this.enemies.find((e) => e.kind === 'boss') || null;
+    // Screen effects the boss asks for: shake, a flash, and how dark the
+    // arena has grown. Drawing only; main.js reads them, nothing else does.
+    this.fx = { shake: 0, flash: 0, dark: 0 };
 
     // Purely decorative: the triangles a stomp scatters. Nothing else in
     // the game ever reads this array — physics, hazards and every other
@@ -3542,7 +3775,10 @@ class Level {
     updateSenders(this.senders, dt, pressers, CONFIG);
     this.opened = [];
     for (const g of this.gates) {
-      const on = powered(g.needs, this.senders);
+      // A boss gate is wired to the boss, not to a sender: 'fight' stands
+      // open until the boss wakes and shuts behind the ball while it fights,
+      // 'won' opens only once it is beaten.
+      const on = g.boss ? bossGateOpen(g.boss, this.boss) : powered(g.needs, this.senders);
       this.noteOpening(g, on, revealPoint(g));
       g.update(dt, on, blockers.some((p) => g.isUnder(p)));
     }
@@ -3553,6 +3789,9 @@ class Level {
       br.warn = warning(br.needs, this.senders, CONFIG);
     }
     for (const f of this.fans) if (f.needs.length) f.on = powered(f.needs, this.senders);
+    this.fx.shake = Math.max(0, this.fx.shake - dt);
+    this.fx.flash = Math.max(0, this.fx.flash - dt);
+    for (const pr of this.portals) if (pr.flashT > 0) pr.flashT = Math.max(0, pr.flashT - dt);
     if (this.particles.length) {
       for (const p of this.particles) {
         p.x += p.vx * dt;
@@ -3609,6 +3848,8 @@ class Level {
    */
   resetEnemies() {
     for (const e of this.enemies) if (e.reset) e.reset();
+    this.fx.shake = 0;
+    this.fx.flash = 0;
   }
 
   /** Every crumbling plank back in place and whole. Called on every respawn. */
@@ -3630,6 +3871,45 @@ class Level {
       const top = f.y - f.h;
       if (body.y < top || body.y > f.y) continue;
       return -F.UP * Math.min(1, (body.y - top) / F.FADE);
+    }
+    return null;
+  }
+
+  /**
+   * Which way, and how hard, the wind pushes this body right now: a signed
+   * px/s^2, or 0 when no stretch it is in is blowing. A stretch is its `w`
+   * wide and reaches `h` up from its ground anchor `y`.
+   */
+  windPush(body) {
+    for (const w of this.winds) {
+      if (body.x < w.x || body.x > w.x + w.w) continue;
+      if (body.y < w.y - w.h || body.y > w.y) continue;
+      if (windState(w, this.time, CONFIG) === 'blow') return w.dir * CONFIG.WIND.PUSH;
+    }
+    return 0;
+  }
+
+  /**
+   * If this ball has rolled into a portal ring, where it comes out: the
+   * other ring's centre. Null otherwise. A ring the ball came out of takes
+   * nothing until the ball has left it (`ball.portalLock`), so the two never
+   * hand it back and forth.
+   */
+  warp(ball) {
+    const P = CONFIG.PORTAL;
+    if (ball.portalLock) {
+      const q = ball.portalLock;
+      if ((ball.x - q.x) ** 2 + (ball.y - q.y) ** 2 > (P.R + ball.r) ** 2) ball.portalLock = null;
+      else return null;
+    }
+    for (const pr of this.portals) {
+      for (const [from, to] of [[pr.a, pr.b], [pr.b, pr.a]]) {
+        if ((ball.x - from.x) ** 2 + (ball.y - from.y) ** 2 <= P.TAKE ** 2) {
+          ball.portalLock = to;
+          pr.flashT = 0.4;
+          return to;
+        }
+      }
     }
     return null;
   }
@@ -3740,6 +4020,11 @@ class Level {
     if (e) return body.x >= e.x ? 1 : -1;
     const p = projectileHit(body, this.enemies, this.time);
     if (p) return body.x >= p.x ? 1 : -1;
+    // The boss's falling stones and shockwaves, which outlive its crash.
+    if (this.boss) {
+      const h = this.boss.hurtsAt(body);
+      if (h) return body.x >= h.x ? 1 : -1;
+    }
     return null;
   }
 
@@ -3771,7 +4056,9 @@ class Level {
       if (e.stompable !== false && body.y < box.y + CONFIG.ENEMY.STOMP_MARGIN) targets.push(e);
     }
     if (!targets.length) return false;
-    for (const e of targets) this.pop(e);
+    // An enemy with its own answer to a stomp (the boss) gives it; every
+    // other kind simply pops.
+    for (const e of targets) if (e.onStomp) e.onStomp(this); else this.pop(e);
     // How hard the ball bounces off: a stomp's little hop, unless something
     // under it bounces harder (a flier gives a whole jump). player.js reads it.
     this.stompV = Math.max(...targets.map((e) => e.stompBounce || CONFIG.ENEMY.STOMP_BOUNCE));
@@ -3827,6 +4114,27 @@ class Level {
       });
     }
   }
+}
+
+/**
+ * What a stretch of wind is doing at level time `t`: 'blow', 'warn' in the
+ * WARN seconds before it blows, or 'calm'. A stretch with no `period` blows
+ * all the time. Exported so the drawing and the routes read the same clock.
+ */
+export function windState(w, t, cfg) {
+  if (!w.period) return 'blow';
+  const f = (((t / w.period + w.phase) % 1) + 1) % 1;
+  const into = f * w.period;
+  if (into < w.on) return 'blow';
+  if (into > w.period - cfg.WIND.WARN) return 'warn';
+  return 'calm';
+}
+
+/** Is a boss gate open: 'fight' while the boss is not fighting, 'won' once it is beaten. */
+function bossGateOpen(kind, boss) {
+  if (!boss) return true;
+  if (kind === 'won') return boss.defeated;
+  return !boss.fighting;
 }
 
 /**
