@@ -791,7 +791,7 @@ function stepBoss(b, level, dt, cfg) {
 
 /** The boss has run into stone: dazed, the screen shakes, and (later on) the roof drops stones. */
 function bossCrash(b, level, cfg) {
-  const B = cfg.BOSS;
+  const B = b.B;
   level.fx.shake = Math.max(level.fx.shake, B.SHAKE);
   const n = B.STONES[b.phase] || 0;
   const ball = level.ball;
@@ -821,14 +821,14 @@ const BOSS = {
       b.vx = 0;
       stepBoss(b, level, dt, cfg);
       level.fx.shake = Math.max(level.fx.shake, 0.15);
-      if (b.stateT >= cfg.BOSS.ROAR) return 'walk';
+      if (b.stateT >= b.B.ROAR) return 'walk';
     },
   },
   // Pacing its floor. The moment the ball is on that floor and in sight it
   // turns to face it and winds up.
   walk: {
     update(b, dt, level, cfg) {
-      const B = cfg.BOSS;
+      const B = b.B;
       if (bossSees(b, level, B)) {
         b.dir = Math.sign(level.ball.x - b.x) || b.dir;
         return 'windup';
@@ -842,7 +842,7 @@ const BOSS = {
   windup: {
     enter(b) { b.vx = 0; },
     update(b, dt, level, cfg) {
-      const B = cfg.BOSS;
+      const B = b.B;
       b.vx = 0;
       stepBoss(b, level, dt, cfg);
       // It keeps its eyes on the ball for the first half of the wind-up, then
@@ -854,7 +854,7 @@ const BOSS = {
   },
   charge: {
     update(b, dt, level, cfg) {
-      const B = cfg.BOSS;
+      const B = b.B;
       b.vx = b.dir * B.CHARGE[b.phase];
       const hit = stepBoss(b, level, dt, cfg);
       const end = b.dir > 0 ? b.to : b.from;
@@ -871,14 +871,14 @@ const BOSS = {
     update(b, dt, level, cfg) {
       b.vx = 0;
       stepBoss(b, level, dt, cfg);
-      if (b.stateT >= cfg.BOSS.DAZED[b.phase]) return 'walk';
+      if (b.stateT >= b.B.DAZED[b.phase]) return 'walk';
     },
   },
   // A good stomp: it reels away from the ball, then gets up angrier.
   hurt: {
     enter(b) { b.vx = 0; },
     update(b, dt, level, cfg) {
-      const B = cfg.BOSS;
+      const B = b.B;
       const slide = Math.max(0, 1 - b.stateT / B.HURT);
       b.vx = b.knock * 260 * slide;
       const was = b.dir;
@@ -892,7 +892,7 @@ const BOSS = {
   angry: {
     enter(b) { b.vx = 0; b.landed = false; },
     update(b, dt, level, cfg) {
-      const B = cfg.BOSS;
+      const B = b.B;
       b.vx = 0;
       stepBoss(b, level, dt, cfg);
       const hop = 0.7;
@@ -910,6 +910,16 @@ const BOSS = {
     update() {},
   },
 };
+
+/**
+ * A boss's numbers: CONFIG.BOSS, with a named set laid over it when the
+ * level asks for one (`tune: 'KING'`, level forty). Every by-phase list in
+ * the set must have one entry per phase, which the levels suite checks.
+ */
+export function bossTune(e, cfg) {
+  const B = cfg.BOSS;
+  return e.tune ? { ...B, ...B[e.tune] } : B;
+}
 
 const FIGHTING = new Set(['roar', 'walk', 'windup', 'charge', 'dazed', 'hurt', 'angry']);
 
@@ -937,10 +947,11 @@ const FIGHTING = new Set(['roar', 'walk', 'windup', 'charge', 'dazed', 'hurt', '
  * @param e  level data: { x, y, from, to, arena: [lo, hi], wake, dir?, phases: [{ needs }] }
  */
 export function makeBoss(e, cfg) {
-  const B = cfg.BOSS;
+  const B = bossTune(e, cfg);
   const b = {
     kind: 'boss',
-    popShade: { fill: 'BOSS_POP', edge: 'BOSS_POP_EDGE' },
+    B,
+    popShade: { fill: `${B.LOOK}_POP`, edge: `${B.LOOK}_POP_EDGE` },
     alive: true,
     defeated: false,
     r: B.R,
@@ -1486,7 +1497,7 @@ function drawShell(ctx, e, time, cfg) {
  * the crown.
  */
 function drawBoss(ctx, e, time, cfg, level) {
-  const C = cfg.COLOURS, B = cfg.BOSS;
+  const C = cfg.COLOURS, B = e.B, L = B.LOOK;
   const r = e.r, d = e.dir;
   const feet = e.y + r - (e.lift || 0);
   const lit = level ? e.open(level) : false;
@@ -1500,9 +1511,9 @@ function drawBoss(ctx, e, time, cfg, level) {
   // Its glow, stronger as the fight goes on.
   if (e.phase > 0 || e.state === 'charge') {
     const g = ctx.createRadialGradient(e.x, feet - r, r * 0.6, e.x, feet - r, r * 2.1);
-    const a = 0.18 + 0.12 * e.phase + 0.06 * Math.sin(time * 6);
-    g.addColorStop(0, `rgba(160, 120, 255, ${a})`);
-    g.addColorStop(1, 'rgba(160, 120, 255, 0)');
+    const a = 0.18 + (0.24 / (e.phases.length - 1)) * e.phase + 0.06 * Math.sin(time * 6);
+    g.addColorStop(0, `rgba(${C[L + '_GLOW']}, ${a})`);
+    g.addColorStop(1, `rgba(${C[L + '_GLOW']}, 0)`);
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(e.x, feet - r, r * 2.1, 0, Math.PI * 2);
@@ -1537,7 +1548,7 @@ function drawBoss(ctx, e, time, cfg, level) {
   const hit = e.hurtT > 0 && Math.floor(time * 20) % 2 === 0;
 
   // Feet.
-  ctx.fillStyle = C.BOSS_EDGE;
+  ctx.fillStyle = C[L + '_EDGE'];
   for (const fx of [-0.7, -0.25, 0.25, 0.7]) {
     const step = e.state === 'walk' || e.state === 'charge' ? Math.sin(time * (e.state === 'charge' ? 22 : 9) + fx * 4) * 4 : 0;
     ctx.beginPath();
@@ -1546,7 +1557,7 @@ function drawBoss(ctx, e, time, cfg, level) {
   }
 
   // Back spikes: a row of stone plates along its hump.
-  ctx.fillStyle = C.BOSS_EDGE;
+  ctx.fillStyle = C[L + '_EDGE'];
   for (let i = 0; i < 5; i++) {
     const a = Math.PI * (0.62 + i * 0.12);
     const bx = Math.cos(a) * r * 1.15, by = -r + Math.sin(a) * -r * 0.95;
@@ -1559,14 +1570,14 @@ function drawBoss(ctx, e, time, cfg, level) {
   }
 
   // Body: a big hump, and a paler belly.
-  ctx.fillStyle = hit ? '#FFFFFF' : C.BOSS;
-  ctx.strokeStyle = C.BOSS_EDGE;
+  ctx.fillStyle = hit ? '#FFFFFF' : C[L];
+  ctx.strokeStyle = C[L + '_EDGE'];
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.ellipse(0, -r, r * 1.2, r, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = C.BOSS_BELLY;
+  ctx.fillStyle = C[L + '_BELLY'];
   ctx.beginPath();
   ctx.ellipse(r * 0.25, -r * 0.55, r * 0.75, r * 0.45, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -1574,7 +1585,7 @@ function drawBoss(ctx, e, time, cfg, level) {
   // The soft spot on its back, only while every lamp is lit.
   if (lit) {
     const pulse = 0.6 + 0.4 * Math.sin(time * 8);
-    ctx.fillStyle = C.BOSS_SOFT;
+    ctx.fillStyle = C[L + '_SOFT'];
     ctx.globalAlpha = pulse;
     ctx.beginPath();
     ctx.ellipse(-r * 0.15, -r * 1.85, r * 0.45, r * 0.16, 0, 0, Math.PI * 2);
@@ -1583,8 +1594,8 @@ function drawBoss(ctx, e, time, cfg, level) {
   }
 
   // Horns: two pale curves sweeping up and back from its brow.
-  ctx.fillStyle = C.BOSS_HORN;
-  ctx.strokeStyle = C.BOSS_EDGE;
+  ctx.fillStyle = C[L + '_HORN'];
+  ctx.strokeStyle = C[L + '_EDGE'];
   ctx.lineWidth = 2;
   for (const hx of [0.55, 0.95]) {
     ctx.beginPath();
@@ -1599,10 +1610,10 @@ function drawBoss(ctx, e, time, cfg, level) {
   // Face, at the front.
   const fx = r * 0.75, fy = -r * 1.15;
   if (e.state === 'dazed' || e.state === 'hurt' || e.state === 'beaten') {
-    ctx.fillStyle = C.BOSS_EYE;
+    ctx.fillStyle = C[L + '_EYE'];
     for (const ex of [-0.22, 0.22]) drawStar(ctx, fx + ex * r, fy, 8);
   } else if (e.state === 'sleep') {
-    ctx.strokeStyle = C.BOSS_EDGE;
+    ctx.strokeStyle = C[L + '_EDGE'];
     ctx.lineWidth = 3;
     for (const ex of [-0.22, 0.22]) {
       ctx.beginPath();
@@ -1613,7 +1624,7 @@ function drawBoss(ctx, e, time, cfg, level) {
   } else {
     // Narrowed eyes that glow brighter while it stamps.
     const glow = e.state === 'windup' || e.state === 'charge' ? 1 : 0.85;
-    ctx.fillStyle = C.BOSS_EYE;
+    ctx.fillStyle = C[L + '_EYE'];
     ctx.globalAlpha = glow;
     for (const ex of [-0.22, 0.22]) {
       ctx.beginPath();
@@ -1627,7 +1638,7 @@ function drawBoss(ctx, e, time, cfg, level) {
     ctx.globalAlpha = 1;
   }
   // Teeth.
-  ctx.fillStyle = C.BOSS_HORN;
+  ctx.fillStyle = C[L + '_HORN'];
   ctx.beginPath();
   for (let i = 0; i <= 6; i++) {
     const x = fx - r * 0.35 + (i / 6) * r * 0.7;
@@ -1643,7 +1654,7 @@ function drawBoss(ctx, e, time, cfg, level) {
   if (!lit && e.state !== 'beaten') {
     const shine = e.clankT > 0 ? 0.9 : 0.5 + 0.15 * Math.sin(time * 4);
     ctx.globalAlpha = shine;
-    ctx.fillStyle = C.BOSS_SHIELD;
+    ctx.fillStyle = C[L + '_SHIELD'];
     ctx.strokeStyle = 'rgba(220, 240, 255, 0.9)';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -1663,8 +1674,26 @@ function drawBoss(ctx, e, time, cfg, level) {
   const n = needs.length;
   const gap = P.LAMP_R * 2.8;
   const w = n * gap + 10;
-  ctx.fillStyle = cfg.COLOURS.WALL;
-  ctx.strokeStyle = cfg.COLOURS.WALL_EDGE;
+  // A king's crown is gold, with points along its top.
+  const crown = C[L + '_CROWN'];
+  if (crown) {
+    ctx.fillStyle = crown;
+    ctx.strokeStyle = C[L + '_EDGE'];
+    ctx.lineWidth = 2;
+    const pts = n + 1;
+    for (let i = 0; i < pts; i++) {
+      const px = e.x - w / 2 + (i / (pts - 1)) * w;
+      ctx.beginPath();
+      ctx.moveTo(px - 9, top - P.LAMP_R - 5);
+      ctx.lineTo(px, top - P.LAMP_R - 22);
+      ctx.lineTo(px + 9, top - P.LAMP_R - 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = crown || cfg.COLOURS.WALL;
+  ctx.strokeStyle = crown ? C[L + '_EDGE'] : cfg.COLOURS.WALL_EDGE;
   ctx.lineWidth = 2;
   ctx.fillRect(e.x - w / 2, top - P.LAMP_R - 6, w, P.LAMP_R * 2 + 12);
   ctx.strokeRect(e.x - w / 2, top - P.LAMP_R - 6, w, P.LAMP_R * 2 + 12);
@@ -1676,15 +1705,15 @@ function drawBoss(ctx, e, time, cfg, level) {
   // Its health: a pip for each stomp still to take.
   const total = e.phases.length;
   for (let i = 0; i < total; i++) {
-    ctx.fillStyle = i < e.hp ? C.BOSS_SOFT : 'rgba(255, 255, 255, 0.35)';
+    ctx.fillStyle = i < e.hp ? C[L + '_SOFT'] : 'rgba(255, 255, 255, 0.35)';
     ctx.beginPath();
-    ctx.arc(e.x - (total - 1) * 9 + i * 18, top - P.LAMP_R - 18, 6, 0, Math.PI * 2);
+    ctx.arc(e.x - (total - 1) * 9 + i * 18, top - P.LAMP_R - (crown ? 32 : 18), 6, 0, Math.PI * 2);
     ctx.fill();
   }
 
   // Stars round a dazed head.
   if (e.state === 'dazed') {
-    ctx.fillStyle = C.BOSS_EYE;
+    ctx.fillStyle = C[L + '_EYE'];
     for (let i = 0; i < 3; i++) {
       const a = time * 4 + i * (Math.PI * 2 / 3);
       drawStar(ctx, e.x + Math.cos(a) * r * 0.9, feet - r * 2.3 + Math.sin(a) * 8, 6);
@@ -1694,7 +1723,7 @@ function drawBoss(ctx, e, time, cfg, level) {
 
 /** The boss's stones (a shadow first, then the stone) and its shockwaves. */
 function drawBossHazards(ctx, e, time, cfg) {
-  const C = cfg.COLOURS, B = cfg.BOSS;
+  const C = cfg.COLOURS, B = e.B;
   for (const s of e.stones) {
     const warn = Math.min(1, s.t / B.STONE_WARN);
     ctx.fillStyle = C.SHADOW;

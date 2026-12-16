@@ -3899,6 +3899,258 @@ export const LEVELS = [
       { x: 14050, y: 760 },
     ],
   },
+  // Level thirty-nine, the long way round: dusk to winter night. The dusk
+  // road (a belt, the wall to break, the flier, the gust over the gap); in
+  // the rain, the order lock: the door wants a on, b off and c on. The fan
+  // to b blows only while a is off, and the fan to c only while b is on and
+  // c is off, so it has to be c first, then b, then a, and a ball that goes
+  // for a first shuts both fans (but can always turn a off again). By night
+  // the orbs over the pit and the p-not-q bridge; the winter snowball, the
+  // timer door under the icicles and more orbs; the blizzard's timer fan,
+  // icicle cave and snowballs; and a last calm to wait for on the ice.
+  {
+    id: 39,
+    theme: 'dusk',
+    skies: [
+      { x: 0, theme: 'dusk' },
+      { x: 3500, theme: 'rain' },
+      { x: 5400, theme: 'night' },
+      { x: 8600, theme: 'winter' },
+      { x: 11550, theme: 'blizzard' },
+      { x: 15000, theme: 'polar' },
+    ],
+    bounds: { w: 18400, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 18200, y: 760 },
+
+    ground: [
+      [[40, 760], [2200, 760]],
+      [[2650, 760], [3400, 760]],
+      [[3640, 760], [4000, 760]],
+      [[4120, 760], [4380, 760]],
+      [[4500, 760], [5500, 760]],
+      [[6600, 760], [8100, 760]],
+      [[8400, 760], [10400, 760]],
+      [[11200, 760], [18360, 760]],
+    ],
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 4140, y: 420, w: 180, h: 24 },
+      { x: 4520, y: 420, w: 240, h: 24 },
+      { x: 9250, y: 360, w: 600, h: 200 },
+      { x: 12220, y: 460, w: 1600, h: 300 },
+      { x: 12600, y: 60, w: 900, h: 200 },
+      { x: 18360, y: 0, w: 40, h: 1080 },
+    ],
+    icicles: [
+      { x: 9370, y: 560 },
+      { x: 9530, y: 560 },
+      { x: 9680, y: 560 },
+      { x: 9820, y: 560 },
+      { x: 12720, y: 260, floor: 460 },
+      { x: 12920, y: 260, floor: 460 },
+      { x: 13120, y: 260, floor: 460 },
+      { x: 13320, y: 260, floor: 460 },
+    ],
+    orbs: [
+      { x: 5660, y: 615 },
+      { x: 5975, y: 615 },
+      { x: 6285, y: 645 },
+      { x: 10560, y: 615 },
+      { x: 10875, y: 615 },
+    ],
+    geysers: [],
+    belts: [
+      { x: 400, y: 760, w: 400, speed: 200 },
+    ],
+    ice: [
+      { x: 15900, y: 760, w: 800 },
+    ],
+    winds: [
+      { x: 3250, y: 760, w: 550, h: 400, dir: -1, period: 4, on: 2 },
+      { x: 15800, y: 760, w: 1000, h: 300, dir: -1, period: 5, on: 2 },
+    ],
+    portals: [],
+    pads: [],
+    breakables: [
+      { x: 1500, y: 560, w: 30, h: 200 },
+    ],
+    crumbles: [],
+    fans: [
+      { x: 4000, y: 760, w: 120, h: 520, needs: ['!a'] },
+      { x: 4380, y: 760, w: 120, h: 520, needs: ['b', '!c'] },
+      { x: 12100, y: 760, w: 120, h: 440, needs: ['f'] },
+    ],
+    spikes: [
+      { x: 1850, y: 760, w: 90 },
+    ],
+    senders: [
+      { id: 'b', kind: 'toggle', x: 4140, y: 420, face: 'right', on: true },
+      { id: 'c', kind: 'toggle', x: 4730, y: 420, face: 'left' },
+      { id: 'a', kind: 'toggle', x: 4820, y: 760, face: 'left' },
+      { id: 'p', kind: 'toggle', x: 7380, y: 760, face: 'left' },
+      { id: 'q', kind: 'toggle', x: 7700, y: 760, face: 'right', on: true },
+      { id: 't', kind: 'timer', x: 9100, y: 760, face: 'left', time: 4 },
+      { id: 'f', kind: 'timer', x: 11850, y: 760, face: 'right', time: 4 },
+    ],
+    gates: [
+      { x: 4950, y: 480, w: 40, h: 280, needs: ['a', '!b', 'c'] },
+      { x: 9950, y: 560, w: 40, h: 200, needs: ['t'] },
+    ],
+    bridges: [
+      { x: 8100, y: 760, w: 300, dir: 1, needs: ['p', '!q'] },
+    ],
+    platforms: [],
+    drifts: [],
+    snowballs: [
+      { x: 8650, to: 8420, y: 760, period: 3.2, speed: 260 },
+      { x: 15450, to: 14450, y: 760, period: 3.3, speed: 250 },
+    ],
+    enemies: [
+      { kind: 'walker', x: 1150, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'flier', x: 2430, y: 700, dist: 30, period: 2.4 },
+      { kind: 'walker', x: 7050, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+      { kind: 'walker', x: 13650, y: 460 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+    ],
+    checkpoints: [
+      { x: 3900, y: 760 },
+      { x: 8800, y: 760 },
+      { x: 11550, y: 760 },
+    ],
+  },
+  // Level forty, the last: the King. A long road through every weather to
+  // the biggest fight. It starts in the ember country (a belt, the hot
+  // spring up the cliff, the spring row over a pit); by night comes the
+  // crossroad: the door wants a on and b off, but b is what makes the
+  // bridge to a, so the way back is the fan that a and not-b blow, up over
+  // the pit to the door. Then the gust over the gap, the portals and the
+  // k-not-m door (polar night), the timer fan and the icicle cave in the
+  // frost, and the storm over the arena.
+  //
+  // The King has five lamps on its crown, one more each time it is hurt,
+  // and only stomps on a lit crown count. Four toggles: p on the low ledge
+  // left, q on the low ledge right, r (starts on) and s up on the two high
+  // ledges, and the two fans that reach them blow only for p-and-not-q
+  // (left, to r) and p-and-not-r (right, to s). So each crown is a small
+  // puzzle in order: a high toggle must be set before the low toggle that
+  // shuts its fan (r off before q on; s on before p off; q off and p on
+  // before r goes back on; r off, then s off, then q on). Everything can be
+  // undone, so a wrong order costs time, never the level.
+  {
+    id: 40,
+    theme: 'ember',
+    skies: [
+      { x: 0, theme: 'ember' },
+      { x: 5300, theme: 'night' },
+      { x: 8000, theme: 'polar' },
+      { x: 10450, theme: 'frost' },
+      { x: 13800, theme: 'storm' },
+    ],
+    bounds: { w: 17900, h: 1080 },
+    spawn: { x: 200, y: 700 },
+    goal: { x: 17700, y: 760 },
+
+    ground: [
+      [[40, 760], [4600, 760]],
+      [[5300, 760], [6200, 760]],
+      [[6660, 760], [8400, 760]],
+      [[8730, 760], [13200, 760]],
+      [[13400, 760], [15560, 760]],
+      [[15680, 760], [16100, 760]],
+      [[16220, 760], [17860, 760]],
+    ],
+    boxes: [
+      { x: 0, y: 0, w: 40, h: 1080 },
+      { x: 2800, y: 460, w: 1200, h: 300 },
+      { x: 6200, y: 420, w: 600, h: 24 },
+      { x: 9000, y: 360, w: 40, h: 400 },
+      { x: 9640, y: 420, w: 260, h: 340 },
+      { x: 11020, y: 460, w: 1600, h: 300 },
+      { x: 11400, y: 60, w: 900, h: 200 },
+      { x: 13820, y: 560, w: 600, h: 200 },
+      { x: 15000, y: 600, w: 140, h: 24 },
+      { x: 15080, y: 690, w: 150, h: 70 },
+      { x: 15700, y: 400, w: 260, h: 24 },
+      { x: 16240, y: 400, w: 260, h: 24 },
+      { x: 17020, y: 690, w: 150, h: 70 },
+      { x: 17110, y: 600, w: 140, h: 24 },
+      { x: 17860, y: 0, w: 40, h: 1080 },
+    ],
+    icicles: [
+      { x: 11520, y: 260, floor: 460 },
+      { x: 11720, y: 260, floor: 460 },
+      { x: 11920, y: 260, floor: 460 },
+      { x: 12120, y: 260, floor: 460 },
+    ],
+    orbs: [],
+    geysers: [
+      { x: 2650, y: 760, w: 120, h: 440, period: 4, on: 2 },
+      { x: 4600, y: 1000, w: 234, h: 540, period: 4.5, on: 2.5 },
+      { x: 4833, y: 1000, w: 234, h: 540, period: 4.5, on: 2.5 },
+      { x: 5066, y: 1000, w: 234, h: 540, period: 4.5, on: 2.5 },
+    ],
+    belts: [
+      { x: 400, y: 760, w: 400, speed: 200 },
+    ],
+    ice: [],
+    winds: [
+      { x: 8100, y: 760, w: 760, h: 400, dir: 1, period: 4, on: 2, phase: 0.5 },
+    ],
+    portals: [
+      { a: { x: 8900, y: 740 }, b: { x: 9150, y: 740 } },
+      { a: { x: 9450, y: 740 }, b: { x: 9700, y: 330 } },
+    ],
+    pads: [
+      { x: 13600, y: 760, w: 100 },
+    ],
+    breakables: [],
+    crumbles: [],
+    fans: [
+      { x: 6080, y: 760, w: 120, h: 520, needs: ['a', '!b'] },
+      { x: 10900, y: 760, w: 120, h: 440, needs: ['f'] },
+      { x: 15560, y: 760, w: 120, h: 520, needs: ['p', '!q'] },
+      { x: 16100, y: 760, w: 120, h: 520, needs: ['p', '!r'] },
+    ],
+    spikes: [
+      { x: 1500, y: 760, w: 90 },
+      { x: 14170, y: 560, w: 90 },
+    ],
+    senders: [
+      { id: 'b', kind: 'toggle', x: 6040, y: 760, face: 'left' },
+      { id: 'a', kind: 'toggle', x: 6720, y: 760, face: 'left' },
+      { id: 'k', kind: 'toggle', x: 9840, y: 420, face: 'left' },
+      { id: 'm', kind: 'toggle', x: 10050, y: 760, face: 'right', on: true },
+      { id: 'f', kind: 'timer', x: 10650, y: 760, face: 'right', time: 4 },
+      { id: 'p', kind: 'toggle', x: 15000, y: 600, face: 'right' },
+      { id: 'r', kind: 'toggle', x: 15700, y: 400, face: 'right', on: true },
+      { id: 's', kind: 'toggle', x: 16240, y: 400, face: 'right' },
+      { id: 'q', kind: 'toggle', x: 17220, y: 600, face: 'left' },
+    ],
+    gates: [
+      { x: 6860, y: 480, w: 40, h: 280, needs: ['a', '!b'] },
+      { x: 10250, y: 560, w: 40, h: 200, needs: ['k', '!m'] },
+      { x: 14960, y: 480, w: 40, h: 280, boss: 'fight' },
+      { x: 17250, y: 480, w: 40, h: 280, boss: 'won' },
+    ],
+    bridges: [
+      { x: 6200, y: 760, w: 460, dir: 1, needs: ['b'] },
+    ],
+    platforms: [],
+    drifts: [],
+    snowballs: [],
+    enemies: [
+      { kind: 'walker', x: 1100, y: 760 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 3500, y: 460 - CONFIG.ENEMY.WALKER.R, amplitude: 100 },
+      { kind: 'walker', x: 12450, y: 460 - CONFIG.ENEMY.WALKER.R, amplitude: 80 },
+      { kind: 'boss', tune: 'KING', x: 16600, y: 760 - CONFIG.BOSS.R, dir: -1, from: 15276, to: 16974, arena: [15000, 17250], wake: 15020, phases: [{ needs: ['p'] }, { needs: ['q', '!r'] }, { needs: ['!p', 's'] }, { needs: ['r', 's', '!q'] }, { needs: ['p', 'q', '!r', '!s'] }] },
+    ],
+
+    checkpoints: [
+      { x: 5450, y: 760 },
+      { x: 10450, y: 760 },
+      { x: 14700, y: 760 },
+    ],
+  },
 ];
 
 /**

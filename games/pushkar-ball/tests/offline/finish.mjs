@@ -1265,6 +1265,10 @@ function scripted(level, lead, steps) {
       const near = dir > 0 ? s.x : s.x + P.POST_W;          // the face met first
       const far = dir > 0 ? s.x + P.POST_W : s.x;
       const past = dir > 0 ? ball.x - R > far + 2 : ball.x + R < far - 2;
+      // `up: [x, top]`: a fan stands just past the post (level forty's
+      // crossroad), so once over, wait in its column at x until lifted
+      // above top, rather than roll on through it at full speed.
+      if (past && st.up) return ball.y + R < st.up[1] - 10 ? DONE : steer(ball, st.up[0]);
       if (past && ball.grounded) return DONE;
       if (past) return dir > 0 ? { right: true } : { left: true };
       const gap = dir > 0 ? (near - P.REACH) - (ball.x + R) : (ball.x - R) - (near + P.REACH);
@@ -1352,6 +1356,29 @@ const fanUp = (x, top) => (level, ball, mem, DONE, steer) => {
   return steer(ball, x);
 };
 const stonesGone = (b) => b.stones.length === 0;
+// hold(lo, hi, top, home, cond): wait on the ledge whose top is `top`,
+// somewhere from lo to hi, until cond(boss, level, ball) and no stone is in
+// the air — near home, but stepping aside from every stone's shadow. The
+// stones fall round where the ball stood when the boss crashed, a whole gap
+// apart, so there is always room between them (level forty's long fight,
+// where waiting still on a ledge would sooner or later be hit). Like stand,
+// it jumps back up onto the ledge from below.
+const hold = (lo, hi, top, home, cond = () => true) => (level, ball, mem, DONE, steer) => {
+  const b = level.boss, R = CONFIG.BALL.R, clear = b.B.STONE_R + R + 14;
+  const xs = b.stones.map((st) => st.x);
+  if (!xs.length && cond(b, level, ball)) return DONE;
+  const near = xs.length ? ball.x : home;
+  const gapAt = (x) => (xs.length ? Math.min(...xs.map((sx) => Math.abs(sx - x))) : Infinity);
+  let best = home, bestGap = -1;
+  for (let x = lo; x <= hi; x += 5) {
+    const g = gapAt(x), ok = g >= clear, bestOk = bestGap >= clear;
+    const better = bestGap < 0 || (ok && !bestOk) || (ok && bestOk && Math.abs(x - near) < Math.abs(best - near)) || (!ok && !bestOk && g > bestGap);
+    if (better) { best = x; bestGap = g; }
+  }
+  const want = steer(ball, best);
+  if (ball.grounded && ball.y + R > top + 6 && Math.abs(ball.x - best) < 190 && Math.abs(ball.x - best) > 40) want.jump = true;
+  return want;
+};
 // geyserFrom(gi): a geyser that has only just begun to blow (level
 // thirty-three's rows over the pits: go the moment they blow).
 const geyserFrom = (gi) => (level) => {
@@ -1905,6 +1932,86 @@ const ROUTES = {
     { run: 11200 }, { hit: 't' }, { hop: 't' },
     { run: 12650 }, { to: 12750 }, { wait: geyserFrom(1), at: 12750 },
   ]),
+  // Level thirty-nine: wait out the gust; the order lock, c then b then a:
+  // up the first fan (it blows while a is off), across to the second (b on,
+  // c off) and c on at the far end of its ledge; back down and west, up the
+  // first fan again and b off; then a on, and through the door. The p-not-q
+  // bridge; the timer door; the timer fan; the last calm on the ice.
+  39: (level, lead) => scripted(level, lead, [
+    { run: 3000 }, { to: 3150 }, { wait: calmFor(0, 1.6), at: 3150 },
+    { run: 3950 }, { fn: fanUp(4060, 420), at: 4060 },
+    { fn: fanUp(4440, 420), at: 4440 }, { fn: stand(4640, 420), at: 4640 }, { hit: 'c', want: true },
+    { fn: fanUp(4060, 420), at: 4061 }, { fn: stand(4250, 420), at: 4250 }, { hit: 'b', want: false },
+    { run: 4780 }, { hit: 'a', want: true }, { hop: 'a' },
+    { run: 7300 }, { hit: 'p' }, { hop: 'p' }, { hop: 'q' }, { hit: 'q' },
+    { run: 8950 }, { hit: 't' }, { hop: 't' },
+    { run: 11750 }, { hop: 'f' }, { hit: 'f' },
+    { run: 15650 }, { to: 15700 }, { wait: calmFor(1, 2.9), at: 15700 },
+  ]),
+  // Level forty, the King. The road: the hot spring up the cliff, the spring
+  // row; the crossroad (b on for the bridge, a on, back over the bridge, b
+  // off from its far side, and up the fan that a-and-not-b blows, over the
+  // pit to the door); the gust; k on, m off; the timer fan.
+  //
+  // The fight, phase by phase, each crown's toggles set in the order the
+  // fans allow (see the level's own comment), then lure a charge into a
+  // block from on top of it: from a ledge, wait until it walks off the other
+  // way, then drop and run, so it charges from behind and crashes into the
+  // block the ball stands on. Every wait on a ledge is a hold, which steps
+  // out from under the stones a crash brings down, and a stomp waits for
+  // them to land. Out past the beaten King from the block on the right, not
+  // the ledge over it (its post shuts that way).
+  40: (level, lead) => {
+    const LB = [15100, 15215, 690], HL = [15745, 15950, 400], HR = [16290, 16490, 400], RB = [17035, 17150, 690];
+    const dazed = (b) => b.state === 'dazed', walking = (b) => b.state === 'walk';
+    const goneLeft = (x) => (b) => walking(b) && b.x < x && b.dir < 0;
+    return scripted(level, lead, [
+      { run: 2500 }, { fn: fanUp(2710, 460), at: 2710 },
+      { run: 4350 }, { to: 4450 }, { wait: geyserFrom(1), at: 4450 },
+      { run: 5950 }, { hit: 'b', want: true }, { hop: 'b' },
+      { run: 6650 }, { hit: 'a', want: true }, { fn: leapOver(6600), at: 6700 },
+      { to: 6120 }, { hop: 'b', dir: -1 }, { hit: 'b', want: false }, { hop: 'b', up: [6140, 420] },
+      { run: 8000 }, { to: 8050 }, { wait: gustFrom(0), at: 8050 },
+      { run: 9750 }, { hit: 'k' }, { hop: 'k' }, { hit: 'm', want: false },
+      { run: 10550 }, { hop: 'f' }, { hit: 'f' },
+      { run: 14900 },
+      // 1: p
+      { fn: stand(15200, 690) }, { fn: stand(15080, 600) }, { hit: 'p', want: true },
+      { fn: stand(15190, 690) }, { fn: until(dazed) }, { fn: stomp(1) },
+      // 2: q and not r: r off up the left fan before q goes on
+      { fn: hold(...LB, 15200, walking) }, { fn: until(dazed) },
+      { fn: leapOver(15340) }, { fn: fanUp(15620, 400) }, { fn: stand(15800, 400) }, { hit: 'r', want: false },
+      { fn: hold(...HL, 15900, goneLeft(15700)) },
+      { fn: stand(17050, 690) }, { fn: stand(17160, 600) }, { hit: 'q', want: true },
+      { fn: stand(17060, 690) }, { fn: until(dazed) }, { fn: hold(...RB, 17140) }, { fn: stomp(-1) },
+      // 3: s and not p: s on up the right fan before p goes off
+      { fn: hold(...RB, 17060, walking) }, { fn: until(dazed) },
+      { fn: leapOver(16880) }, { fn: fanUp(16160, 400) }, { fn: stand(16340, 400) }, { hit: 's', want: true },
+      { fn: hold(...HR, 16450, goneLeft(15800)) },
+      { fn: leapOver(16520) }, { fn: stand(17060, 690) }, { fn: until(dazed) },
+      { fn: leapOver(16880) }, { fn: stand(15200, 690) }, { fn: stand(15080, 600) }, { hit: 'p', want: false },
+      { fn: hold(15050, 15130, 600, 15100, walking) },
+      { fn: stand(15190, 690) }, { fn: until(dazed) }, { fn: hold(...LB, 15190) }, { fn: stomp(1) },
+      // 4: r, s and not q: q off and p on, then r on up the left fan
+      { fn: hold(...LB, 15200, walking) }, { fn: until(dazed) },
+      { fn: leapOver(15340) }, { fn: stand(17050, 690) }, { fn: stand(17160, 600) }, { hit: 'q', want: false },
+      { fn: stand(17060, 690) }, { fn: until(dazed) },
+      { fn: leapOver(16880) }, { fn: stand(15200, 690) }, { fn: stand(15080, 600) }, { hit: 'p', want: true },
+      { fn: fanUp(15620, 400) }, { fn: stand(15800, 400) }, { hit: 'r', want: true },
+      { fn: hold(...HL, 15900, goneLeft(15700)) },
+      { fn: stand(17060, 690) }, { fn: until(dazed) }, { fn: hold(...RB, 17140) }, { fn: stomp(-1) },
+      // 5: p, q, not r, not s: r off, then s off, then q on
+      { fn: hold(...RB, 17060, walking) }, { fn: until(dazed) },
+      { fn: leapOver(16880) }, { fn: fanUp(15620, 400) }, { fn: stand(15800, 400) }, { hit: 'r', want: false },
+      { fn: hold(...HL, 15900, goneLeft(15700)) },
+      { fn: stand(17060, 690) }, { fn: until(dazed) },
+      { fn: leapOver(16880) }, { fn: fanUp(16160, 400) }, { fn: stand(16340, 400) }, { hit: 's', want: false },
+      { fn: hold(...HR, 16450, goneLeft(15800)) },
+      { fn: leapOver(16520) }, { fn: stand(17050, 690) }, { fn: stand(17160, 600) }, { hit: 'q', want: true },
+      { fn: stand(17060, 690) }, { fn: until(dazed) }, { fn: hold(...RB, 17140) }, { fn: stomp(-1) },
+      { fn: stand(17060, 690) }, { to: 17700 },
+    ]);
+  },
   28: (level, lead) => scripted(level, lead, [
     { run: 2900 }, { hit: 'a' }, { hop: 'a' }, { hop: 'b' }, { hit: 'b' },
     { run: 7550 }, { hit: 'p' }, { hop: 'p' }, { hop: 'q' }, { hit: 'q' }, { run: 11300 },
@@ -1994,7 +2101,7 @@ const DELAYS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5];
 // Levels sixteen to twenty count hearts too: runner16 is meant to get
 // through them without a scratch, so a heart lost is a jump that suits the
 // level no longer.
-const COUNTS_HEARTS = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38]);
+const COUNTS_HEARTS = new Set([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]);
 
 // Levels shown finishable by a person playing them, not by a route here.
 // Each entry is a deliberate, dated decision; a level only goes in this list
@@ -2005,6 +2112,10 @@ const PLAYED_BY_HAND = {
 };
 
 // --- 1. every level is finished by its route, every way it is tried --------
+// Long enough to see the route through: a minute, or for a level whose par is
+// over that (thirty-nine, and forty with its five-phase fight), its par and
+// ten seconds more. A run over par fails below anyway.
+const timeFor = (data) => Math.max(60, parFor(data) + 10);
 console.log(`\n1. ${LEVELS.length} level(s), each tried ${LEADS.length * DELAYS.length} ways`);
 for (const data of LEVELS) {
   const route = ROUTES[data.id];
@@ -2014,7 +2125,7 @@ for (const data of LEVELS) {
   let worst = 0, bad = [];
   for (const lead of LEADS) {
     for (const delay of DELAYS) {
-      const { ball, level, t, riserHits, riserHitX } = play(data, (lv) => route(lv, lead), { delay });
+      const { ball, level, t, riserHits, riserHitX } = play(data, (lv) => route(lv, lead), { delay, seconds: timeFor(data) + delay });
       // WHERE it won, not just whether: the flag is the only thing that sets
       // `won`, but a goal moved without the check noticing would still pass a
       // bare boolean.
@@ -2069,7 +2180,7 @@ for (const data of LEVELS) {
     const from = { x: c.x, y: c.y - CONFIG.BALL.R - CONFIG.CHECKPOINT.CLEARANCE };
     const bad = [];
     for (const lead of LEADS) {
-      const { ball, riserHits, riserHitX } = play(data, (lv) => route(lv, lead), { from });
+      const { ball, riserHits, riserHitX } = play(data, (lv) => route(lv, lead), { from, seconds: timeFor(data) });
       if (!ball.won || ball.deaths > 0) bad.push(`lead ${lead}: won=${ball.won} deaths=${ball.deaths} at ${ball.x.toFixed(0)},${ball.y.toFixed(0)}`);
       else if (riserHits > 0) bad.push(`lead ${lead}: took a hit at a rising patch at x=${riserHitX.toFixed(0)}`);
       else if (COUNTS_HEARTS.has(data.id) && ball.hits > 0) bad.push(`lead ${lead}: lost ${ball.hits} heart(s)`);

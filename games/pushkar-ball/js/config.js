@@ -525,6 +525,21 @@ export const CONFIG = {
     SHAKE: 0.5,               // s of screen shake on a crash
     SHAKE_PX: 9,              // px of it, at its strongest
     DARK: [0.0, 0.18, 0.32],  // how far the arena darkens, by phase
+    LOOK: 'BOSS',             // which COLOURS it wears: BOSS, BOSS_EDGE, ...
+
+    // The Storm King of level forty (`tune: 'KING'`): the same beast, in
+    // frost blue under a gold crown, with five phases instead of three, so
+    // every by-phase list here has five entries. Anything not given here is
+    // the boss's own number above.
+    KING: {
+      LOOK: 'KING',
+      WALK: [100, 115, 130, 145, 160],
+      CHARGE: [430, 470, 500, 530, 560],
+      WINDUP: [1.1, 0.95, 0.85, 0.75, 0.65],
+      DAZED: [5.0, 4.7, 4.4, 4.1, 3.8],
+      STONES: [0, 2, 3, 4, 5],
+      DARK: [0.0, 0.12, 0.2, 0.28, 0.36],
+    },
   },
 
   // ---------------------------------------------------------------------
@@ -619,7 +634,8 @@ export const CONFIG = {
   // so its par is a hand estimate from its length.
   // Levels twenty-one to twenty-five are puzzles, so their par is the
   // scripted run times two: a first-time player needs a moment to think.
-  // So is level thirty, the boss: its par is its scripted run times two.
+  // So are levels thirty and forty, the bosses: par is the scripted run times
+  // two.
   SCORE: {
     FINISH: 1000,
     POP: 100,
@@ -633,6 +649,7 @@ export const CONFIG = {
       26: 50, 27: 50, 28: 55, 29: 70, 30: 100,
       31: 80, 32: 65, 33: 90, 34: 85,
       35: 85, 36: 80, 37: 80, 38: 80,
+      39: 100, 40: 375,
     },
     // The running score during play, top-centre, clear of the hearts on the
     // left and the corner buttons on the right. Digits only.
@@ -1196,6 +1213,19 @@ export const CONFIG = {
     BOSS_SOFT: '#7FE3B0',    // the soft spot on its back, once its lamps are lit
     BOSS_POP: '#B8A3F0',
     BOSS_POP_EDGE: '#5B3E9E',
+    BOSS_GLOW: '160, 120, 255',  // r, g, b of the glow round it
+    // The Storm King (level forty): frost blue, a gold crown.
+    KING: '#2F6FA8',
+    KING_EDGE: '#13304F',
+    KING_BELLY: '#8FC3E8',
+    KING_HORN: '#F4EBD0',
+    KING_EYE: '#FFE066',
+    KING_SHIELD: 'rgba(200, 160, 255, 0.45)',
+    KING_SOFT: '#9BF0C4',
+    KING_POP: '#A9D6F5',
+    KING_POP_EDGE: '#2F6FA8',
+    KING_GLOW: '120, 200, 255',
+    KING_CROWN: '#F2B632',
     STONE: '#8C8F99',
     STONE_EDGE: '#4F525C',
     SHADOW: 'rgba(20, 20, 40, 0.35)',

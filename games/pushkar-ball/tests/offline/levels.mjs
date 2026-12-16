@@ -644,5 +644,32 @@ for (const data of LEVELS) {
   if (n === 0) fail('no drift, snowball run or sky was found to check — this check measured nothing');
 }
 
+// --- bosses: one number per phase ------------------------------------------
+//
+// A boss's by-phase numbers (walk and charge speeds, wind-up, daze, stones,
+// dark) are lists read at the boss's phase. CONFIG.BOSS has three, for level
+// thirty's three crowns; a boss with `tune` lays its own set over them
+// (level forty's King has five). A list shorter than the boss's phases would
+// read undefined in the last fight, so each must match.
+{
+  let n = 0;
+  for (const data of LEVELS) for (const e of data.enemies || []) {
+    if (e.kind !== 'boss') continue;
+    n++;
+    const B = CONFIG.BOSS, T = e.tune ? B[e.tune] : null;
+    if (e.tune && !T) { fail(`level ${data.id}: its boss's tune '${e.tune}' is not in CONFIG.BOSS`); continue; }
+    const set = { ...B, ...(T || {}) };
+    for (const [k, v] of Object.entries(set)) {
+      if (Array.isArray(v) && v.length !== e.phases.length) fail(`level ${data.id}: its boss has ${e.phases.length} phases but ${k} has ${v.length} entries`);
+    }
+    const look = set.LOOK;
+    for (const suffix of ['', '_EDGE', '_BELLY', '_HORN', '_EYE', '_SHIELD', '_SOFT', '_POP', '_POP_EDGE', '_GLOW']) {
+      if (!CONFIG.COLOURS[look + suffix]) fail(`level ${data.id}: its boss's look '${look}' has no colour ${look + suffix}`);
+    }
+  }
+  console.log(`\nbosses: ${n} checked for one number per phase`);
+  if (n === 0) fail('no boss was found to check — this check measured nothing');
+}
+
 console.log(failures ? `\n${failures} FAILURE(S)` : '\nALL LEVEL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

@@ -16,7 +16,7 @@ else from them — no artwork, no names, no level layouts.
 
 ## What is here, and what is not
 
-**Thirty-four levels**, chosen from a level-select screen rather than played
+**Forty levels**, chosen from a level-select screen rather than played
 in a fixed order: level one is always open, and finishing a level opens the
 next one. A tile shows its level's number, a star once it is finished, three
 small stars for the best run so far, a highlight
@@ -707,7 +707,34 @@ and spring with petals. Three winter things arrive, each in `config.js`:
   winter's day with snowballs and thin ice, rain over a hot spring, planks, a
   timer door and a row of springs, and the sun coming out on spring at the end.
 
-The level screen has four rows of ten tiles, room for forty levels.
+The level screen has four rows of ten tiles, room for forty levels, and
+levels thirty-nine and forty fill it.
+
+## Levels thirty-nine and forty: thinking under the weather
+
+The last two are the longest and the hardest, and both are about working out
+an order of switches before trying it. Both keep the three-hearts rule: lose
+all three and the level starts again from the beginning.
+
+- **39, the order lock.** Dusk turning to rain, then a starry night, a
+  winter's day, a blizzard and the polar lights, three checkpoints along the
+  way. Its new room is a door that needs `a` lit, `b` dark and `c` lit, but
+  each toggle sits where only a fan can lift the ball, and each fan runs only
+  while another toggle is set a certain way: light `a` too early and the fan
+  to `b` stops. The way through is one order, found by reading the lamps.
+  The rest of the road is the best of twenty-nine, thirty-two, thirty-six and
+  thirty-seven, joined end to end.
+- **40, the Snow King.** Embers, night, the polar lights, frost and a storm,
+  about eighteen thousand units with three checkpoints. On the way: a
+  crossroad where the bridge over a pit runs on `b` but the door after it
+  wants `b` dark, so `b` has to be put out from the far side. Then the arena
+  and the King, a blue boss with a gold crown (`BOSS.KING` in `config.js`):
+  five phases, each with its own crown of lamps over four toggles `p`, `q`,
+  `r` and `s`, two of them on high ledges that only fans reach, and each fan
+  runs only while the toggles below are set a certain way. Every crash from
+  the second phase drops more stones, and he walks and charges faster each
+  time. A boss level's `tune` names a set in `CONFIG.BOSS` that replaces its
+  numbers, so thirty's boss is exactly as it was.
 
 ## Levels are data
 

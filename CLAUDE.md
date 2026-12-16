@@ -415,6 +415,19 @@ is in its own README; these are the things to know before touching it.
   `thin: true`, drawn differently and nothing else. `offline/winter` tests
   each; `offline/levels` checks drifts and runs sit on flat ground with no
   spawn or checkpoint on a run.
+- **The last two levels (39-40), Dec 2026.** The grid is now full at forty;
+  a forty-first needs the grid in `style.css` rethought. Both are composed
+  from slices of earlier levels plus new rooms of toggles behind `'!x'`
+  needs, so the order of switches is the puzzle. A boss may name a `tune`
+  (`tune: 'KING'`): `bossTune` spreads `CONFIG.BOSS[tune]` over `BOSS`, so a
+  new boss never changes level thirty's numbers, and its `LOOK` picks the
+  colour set (`KING_*`). Every by-phase list in a tune must have one entry
+  per phase; `offline/levels` checks that and that every `LOOK` colour
+  exists. In `finish.mjs` a hop step takes `up: [x, top]` (wait in a fan
+  column until lifted above `top`), `hold(lo, hi, top, home, cond)` keeps a
+  boss route off stone shadows, and `timeFor` gives each play its par plus
+  ten seconds, since these runs pass a minute. Every `fn` step on the road
+  needs `at`, or checkpoint skipping stops there.
 - **A crate flips a shell by kicking the shell out from under it**, not by
   sliding the crate off. The shell is not a collider, so the crate lands on
   the floor through it; moving the shell through `physics.step` leaves the
