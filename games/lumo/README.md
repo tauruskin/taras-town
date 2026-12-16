@@ -52,3 +52,22 @@ file here has to be added there too.
 Copy the `en` block of `STR` in `index.html`, translate every value (keep the
 array lengths the same), add its code to `LANGS`, and add a branch for it in
 `pickLang` if the browser's language should select it.
+
+## How world 3's parts are built
+
+All of these are plain level data in `core.js`, read by `step()`:
+
+- `ice: [[x0, x1], ...]` marks stretches of ground as ice. Ice is not a
+  separate shape, because the seam between two shapes threw the ball sideways;
+  it only changes grip while the ball is grounded inside a stretch.
+- `cr` are cracked stones (`CR(x, y, w)`): they drop half a second after Lumo
+  lands and come back 2.6 s later, never on top of him.
+- `sw` and `gt` are buttons and gates (`SW(x, y, id, seconds)`,
+  `GT(x, y, id, need, h)`). A gate opens while `need` buttons with its `id` are
+  pressed; a button with `seconds` lets go after that long; a gate never shuts
+  on top of the ball.
+- `lz` are lightning strips (`LZ(x, w, period, phase)`): a glowing warning for
+  `BOLT.warn` seconds, then a strike for `BOLT.hit`. Strips in a row are phased
+  so the strikes sweep forward faster than Lumo can roll.
+- Enemy `'c'` is a storm cloud: landing on it bounces high, its hail hurts.
+  Enemy `'d'` is an ink drop from Mother Murk. Her fight is `murkStep()`.
