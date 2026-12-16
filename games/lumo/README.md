@@ -1,9 +1,9 @@
 # Lumo and the Ink Night
 
-A rolling-ball platformer. Lumo is a small glowing seed rolling through two
-worlds, the Glowfen marshes and the Misty Mills, to bring the dawn back: roll
-with momentum, jump, bounce on bloom pads, ride the wind, pop ink blots by
-landing on them, and beat a boss at the end of each world.
+A rolling-ball platformer. Lumo is a small glowing seed rolling through three
+worlds, the Glowfen marshes, the Misty Mills and the Inkwell Peaks, to bring
+the dawn back: roll with momentum, jump, bounce on bloom pads, ride the wind,
+pop ink blots by landing on them, and beat a boss at the end of each world.
 
 **Play:** https://tauruskin.github.io/taras-town/games/lumo/ (or tap its tile
 from the hub at https://tauruskin.github.io/taras-town/)
@@ -13,9 +13,15 @@ nothing from them: no artwork, no names, no characters, no level layouts.
 
 ## What is here
 
-- **Twelve levels in two worlds**, chosen on a map. Each world opens with a
-  short story and ends with a boss: Sir Sludge in the marshes, Old
-  Millstone in the mills.
+- **Eighteen levels in three worlds**, chosen on a map. Each world opens with
+  a short story and ends with a boss: Sir Sludge in the marshes, Old
+  Millstone in the mills, Mother Murk on the peaks.
+- **World 3, the Inkwell Peaks**, has longer levels in a thunderstorm: ice
+  that slides, cracked stones that fall, storm clouds to bounce on that drop
+  hail, lightning that strikes where a cloud glows, and button-and-gate
+  puzzles (some buttons hold their gate open only for a few seconds, one gate
+  needs two buttons). Mother Murk takes four hits and fights with lightning,
+  falling ink drops and rolling ink blots.
 - **Three stars per level**, sun sparks to collect along the way.
 - **Three languages**: Ukrainian, English and Polish. It starts in the
   browser's language, or Ukrainian otherwise, and remembers the choice. The
@@ -32,7 +38,7 @@ nothing from them: no artwork, no names, no characters, no level layouts.
 
 - `core.js` — the whole simulation and the level data, with no DOM: physics
   at a fixed 1/120 s step, enemies and moving platforms as functions of level
-  time, the two bosses. It works in a browser as `window.LumoCore` and in Node
+  time, the three bosses. It works in a browser as `window.LumoCore` and in Node
   through `module.exports`.
 - `index.html` — everything else: drawing, sound, input, screens and the
   translations (the `STR` table; adding a language is one more block there and
