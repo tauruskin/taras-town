@@ -1,7 +1,8 @@
 # Lumo and the Ink Night
 
-A rolling-ball platformer. Lumo is a small glowing seed rolling through three
-worlds, the Glowfen marshes, the Misty Mills and the Inkwell Peaks, to bring
+A rolling-ball platformer. Lumo is a small glowing seed rolling through four
+worlds, the Glowfen marshes, the Misty Mills, the Inkwell Peaks and the
+Lantern Lagoon, to bring
 the dawn back: roll with momentum, jump, bounce on bloom pads, ride the wind,
 pop ink blots by landing on them, and beat a boss at the end of each world.
 
@@ -13,15 +14,26 @@ nothing from them: no artwork, no names, no characters, no level layouts.
 
 ## What is here
 
-- **Eighteen levels in three worlds**, chosen on a map. Each world opens with
-  a short story and ends with a boss: Sir Sludge in the marshes, Old
-  Millstone in the mills, Mother Murk on the peaks.
+- **Twenty-four levels in four worlds**, chosen on a map that scrolls
+  sideways from world to world (drag, swipe, mouse wheel, the arrow buttons
+  or the arrow keys). A world that is still shut shows a padlock and what
+  opens it. Each world opens with a short story and ends with a boss: Sir
+  Sludge in the marshes, Old Millstone in the mills, Mother Murk on the
+  peaks, Old Gulp in the lagoon.
 - **World 3, the Inkwell Peaks**, has longer levels in a thunderstorm: ice
   that slides, cracked stones that fall, storm clouds to bounce on that drop
   hail, lightning that strikes where a cloud glows, and button-and-gate
   puzzles (some buttons hold their gate open only for a few seconds, one gate
   needs two buttons). Mother Murk takes four hits and fights with lightning,
   falling ink drops and rolling ink blots.
+- **World 4, the Lantern Lagoon**, is by the sea: water that holds Lumo up
+  and that he jumps out of, currents that carry him, lily rafts that sink
+  while he stands on them, whirlpools that send him somewhere else, ink fish
+  that leap after a warning of bubbles, crabs, and sea urchins. Old Gulp
+  takes four hits: he swims under the water and flops onto the shore Lumo
+  stands on, aiming at him after the first hit; he can be landed on only
+  while he lies stunned. If Lumo jumps into the water, Gulp leaps up under
+  him.
 - **Three stars per level**, sun sparks to collect along the way.
 - **Three languages**: Ukrainian, English and Polish. It starts in the
   browser's language, or Ukrainian otherwise, and remembers the choice. The
@@ -71,3 +83,17 @@ All of these are plain level data in `core.js`, read by `step()`:
   so the strikes sweep forward faster than Lumo can roll.
 - Enemy `'c'` is a storm cloud: landing on it bounces high, its hail hurts.
   Enemy `'d'` is an ink drop from Mother Murk. Her fight is `murkStep()`.
+
+## How world 4's parts are built
+
+- `wa` is water (`WA(x0, x1, y, current, bottom)`). Inside it Lumo floats
+  near the surface, may jump while he is not too deep, and is not killed by
+  the fall line; `current` pushes him along in pixels per second.
+- `rf` are lily rafts (`RF(x, y, w)`): they sink while he stands on them and
+  rise back when he leaves.
+- `pt` are whirlpools (`PT(x1, y1, x2, y2)`), one way only, with a short wait
+  before the next one can catch him.
+- Enemy `'f'` is an ink fish (`FI(x, y, height, period, phase)`), hidden under
+  the water between leaps; `FISH.warn` is how long the bubbles show first.
+- Old Gulp's fight is `gulpStep()`; his arena has a shore on each side
+  (`ledges`) and water between them.

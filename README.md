@@ -26,7 +26,7 @@ other one.
 | --- | --- |
 | [`games/taras-town/`](games/taras-town/) | An open-world town to wander, drive and swim around. See its own README for everything about it. |
 | [`games/pushkar-ball/`](games/pushkar-ball/) | A rolling-ball platformer: momentum, slopes, moving platforms, pushable crates. See its own README. |
-| [`games/lumo/`](games/lumo/) | Lumo and the Ink Night: a rolling-ball platformer in three worlds with a boss each, in Ukrainian, English and Polish. See its own README. |
+| [`games/lumo/`](games/lumo/) | Lumo and the Ink Night: a rolling-ball platformer in four worlds with a boss each, in Ukrainian, English and Polish. See its own README. |
 | [`games/family-fun/`](games/family-fun/) | Family Fun: a party game for the family around one phone (explain, act out or draw a word, plus three memory games), in Ukrainian, English and Polish. See its own README. |
 
 ## Running it on your own computer

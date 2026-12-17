@@ -47,7 +47,7 @@ nothing but the hub:
 - **Pushkar Ball** — `games/pushkar-ball/`. A rolling-ball platformer.
   Documented in `games/pushkar-ball/README.md`, its tests in
   `games/pushkar-ball/tests/README.md`.
-- **Lumo** — `games/lumo/`. A rolling-ball platformer in three worlds, added
+- **Lumo** — `games/lumo/`. A rolling-ball platformer in four worlds, added
   Dec 2026 at the user's request as a finished game: two files, `core.js`
   (no DOM) and `index.html`. Documented in `games/lumo/README.md`. It has no
   test suite in this repo yet. It was made in Ukrainian, English and Polish

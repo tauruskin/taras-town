@@ -23,6 +23,15 @@ const GT = (x,y,id,need,h) => ({x, y, id, need:need||1, h:h||260});
 const LZ = (x,w,p,ph) => ({x, w, p, ph:ph||0});
 const CL = (x1,x2,y,fl,sp,off,hp,ho) => ({t:'c', x1, x2, y, fl, sp:sp||60, off:off||0, hp:hp||1.7, ho:ho||0});
 const BOLT = {warn:0.85, hit:0.27};
+/* World 4 pieces: water that holds Lumo up (cur pushes him along it), lily
+   rafts that sink while he stands on them, whirlpools that send him from one
+   spot to another, and ink fish that leap out of the water now and then. */
+const WA = (x0,x1,y,cur,yb) => ({x0, x1, y, cur:cur||0, yb:yb||0});
+const RF = (x,y,w) => ({x, y, w:w||110});
+const PT = (x1,y1,x2,y2) => ({x1, y1, x2, y2});
+const FI = (x,y,h,p,ph) => ({t:'f', x, y, h, p, ph:ph||0});
+const FISH = {r:15, warn:0.6};
+const fishAir = h => 2*Math.sqrt(2*h/K.g);
 
 const LEVELS = [
  {n:'Fen Edge', sky:0, w:4250, start:[140,480],
@@ -258,7 +267,99 @@ const LEVELS = [
   mv:[], sp:[], en:[],
   st:[[110,250],[600,330],[1090,250]],
   cp:[], goal:null, sg:[],
-  boss:{kind:'murk', x:600, fy:480, hy:220, r:46, hp:4, x0:0, x1:1200, steps:[[0,220,380],[980,1200,380]]}}
+  boss:{kind:'murk', x:600, fy:480, hy:220, r:46, hp:4, x0:0, x1:1200, steps:[[0,220,380],[980,1200,380]]}},
+
+ /* ---------- World 4: the Lantern Lagoon ---------- */
+ {n:'Lantern Shore', sky:18, wd:4, w:8500, start:[140,480],
+  s:[G([-300,480],[1400,480]),
+     G([2000,480],[2700,480],[3000,400],[3500,400]),
+     G([4300,400],[5000,400],[5300,480],[5800,480]),
+     G([6600,480],[7200,480]),
+     G([7600,480],[8600,480])],
+  wa:[WA(1400,2000,500), WA(5800,6600,500), WA(7200,7600,500)],
+  rf:[RF(3600,380), RF(3880,360), RF(4150,380)],
+  mv:[], sp:[[7750,480,80]],
+  en:[S(400,900,480,60), S(2200,2650,480,70), S(4500,4900,400,70), FI(6050,500,230,2.6,0), FI(6350,500,230,2.6,0.5),
+      S(6700,7100,480,80), FI(7400,500,220,2.4,0.3), S(7950,8250,480,80)],
+  st:[[1700,385],[3940,240],[6200,400]],
+  cp:[[2060,480],[4360,400],[6660,480]], goal:[8300,480],
+  sg:[[1250,480,'sgSwim'],[3420,400,'sgRaft'],[5680,480,'sgFish']]},
+
+ {n:'Whirlpool Docks', sky:19, wd:4, w:9000, start:[140,480],
+  s:[G([-300,480],[1200,480]),
+     G([2600,480],[3000,480]),
+     G([3300,480],[3400,480],[3400,140],[4300,140],[4600,300],[5000,300]),
+     G([5600,320],[6200,320],[6500,480],[7000,480]),
+     G([8000,480],[9000,480])],
+  wa:[WA(1200,2600,500,140), WA(3000,3300,500), WA(7000,8000,500,-110)],
+  pt:[PT(3150,525,3560,90)],
+  rf:[RF(5100,290), RF(5340,300)],
+  mv:[], sp:[[3900,140,70]],
+  en:[S(400,1000,480,60), FI(1900,500,220,2.6,0), S(3600,3850,140,70), S(4000,4250,140,80), S(5700,6100,320,80),
+      FI(7400,500,230,2.2,0.3), FI(7750,500,230,2.2,0.8), S(8300,8700,480,90)],
+  st:[[1550,385],[4150,40],[5390,180]],
+  cp:[[2650,480],[3650,140],[5650,320],[8060,480]], goal:[8780,480],
+  sg:[[1100,480,'sgCurrent'],[2900,480,'sgPortal']]},
+
+ {n:'Reed Maze', sky:20, wd:4, w:9600, start:[140,480],
+  s:[G([-300,480],[1000,480],[1300,380],[1800,380]),
+     G([2600,380],[3100,380]),
+     G([3400,-40],[4000,-40]),
+     G([4800,160],[5400,160],[5700,480],[6300,480]),
+     G([7400,480],[8300,480]), PAD(8250,480),
+     G([8340,200],[9600,200])],
+  wa:[WA(1800,2600,470), WA(6300,7400,500,100)],
+  pt:[PT(3060,300,3480,-90)],
+  rf:[RF(4100,-20), RF(4340,40), RF(4580,100)],
+  mv:[M(6450,420,120,320,0,4,0)], sp:[[8900,200,80]],
+  en:[S(300,800,480,60), F(1500,280,0,40,2.2), FI(2200,470,240,2.0,0), S(3550,3950,-40,70), S(5000,5350,160,80),
+      FI(6650,500,240,2.3,0), FI(7050,500,240,2.3,0.5), S(7500,8000,480,90), S(9000,9350,200,80)],
+  st:[[3700,-150],[4390,-80],[6950,360]],
+  cp:[[2660,380],[3500,-40],[4860,160],[7460,480]], goal:[9450,200], sg:[]},
+
+ {n:'Lighthouse Rocks', sky:21, wd:4, w:9800, start:[140,480],
+  s:[G([-300,480],[800,480],[1100,380],[1500,380]),
+     G([2300,360],[2900,360]), PAD(2850,360),
+     G([2950,80],[3600,80],[3900,200],[4300,200],[4300,440],[5300,440],[5300,200],[5800,200],[6100,480],[7400,480]),
+     G([8400,260],[9800,260])],
+  wa:[WA(4300,5300,230)],
+  cr:[CR(1600,360), CR(1820,330), CR(2060,350)],
+  sw:[SW(6750,480,1)], gt:[GT(7100,480,1)],
+  rf:[RF(7500,440), RF(7750,380), RF(8000,320), RF(8250,280)],
+  mv:[], sp:[[9000,260,80]],
+  en:[S(300,700,480,60), F(1900,240,0,40,2.0), S(2400,2800,360,70), S(3050,3450,80,80), FI(4600,230,240,2.0,0), FI(4950,230,240,2.0,0.5),
+      S(6200,6550,480,80), F(7900,220,50,30,2.2), S(9200,9500,260,90)],
+  st:[[3300,-40],[4800,120],[8300,155]],
+  cp:[[1200,380],[2400,360],[3000,80],[5700,200],[7250,480]], goal:[9600,260], sg:[]},
+
+ {n:'The Sunken Gate', sky:22, wd:4, w:10400, start:[140,480],
+  s:[G([-300,480],[900,480]),
+     G([1900,480],[2600,480]),
+     G([3200,480],[4100,480]),
+     G([4800,80],[5400,80]),
+     G([6050,260],[6600,260],[6900,480],[7900,480]),
+     G([9000,480],[10400,480])],
+  wa:[WA(900,1900,500,120), WA(2600,3200,500,160), WA(4100,4800,520), WA(7900,9000,500,-100)],
+  pt:[PT(4450,545,4900,30)],
+  cr:[CR(5500,120), CR(5720,170), CR(5940,220)],
+  sw:[SW(2000,480,1,5.5), SW(6550,260,2), SW(7300,480,2)],
+  gt:[GT(3400,480,1), GT(7650,480,2,2)],
+  rf:[RF(8100,440), RF(8400,420), RF(8700,440)],
+  mv:[], sp:[],
+  en:[FI(1300,500,240,2.2,0), FI(1650,500,240,2.2,0.45), S(3600,4000,480,80), S(4900,5300,80,80), S(7000,7250,480,80),
+      FI(8250,500,250,2.0,0.2), FI(8550,500,250,2.0,0.7), S(9200,9600,480,90), S(9700,10000,480,90)],
+  st:[[2300,360],[5150,-40],[8460,300]],
+  cp:[[1960,480],[3600,480],[4900,80],[6100,260],[7750,480],[9060,480]], goal:[10150,480],
+  sg:[[1950,480,'sgTimer']]},
+
+ {n:'Gulp’s Deep', sky:23, wd:4, w:1200, start:[110,380], arena:true,
+  s:[W(-200,-600,200,1700), W(1200,-600,200,1700),
+     G([0,380],[240,380],[240,620],[960,620],[960,380],[1200,380])],
+  wa:[WA(240,960,440,0,620)],
+  mv:[], sp:[], en:[],
+  st:[[110,250],[600,330],[1090,250]],
+  cp:[], goal:null, sg:[],
+  boss:{kind:'gulp', x:600, fy:440, r:46, hp:4, x0:0, x1:1200, ledges:[[0,240,380],[960,1200,380]]}}
 
 ];
 
@@ -270,6 +371,7 @@ function prep(L) {
     s.bb = [x0,y0,x1,y1];
   }
   for (const c of (L.cr || [])) { c.p = rect(c.x, c.y, c.w, 24); c.bb = [c.x, c.y, c.x+c.w, c.y+24]; }
+  L.sp = L.sp || []; L.mv = L.mv || [];
   L._prep = true; return L;
 }
 
@@ -280,6 +382,11 @@ function moverAt(m, t) {
 }
 function enemyPos(e, t) {
   if (e.t === 'r') return {x:e.x0 + e.dir*e.sp*(t-e.born), y:e.y-16, dir:e.dir, r:16};
+  if (e.t === 'f') { // under water (hid) until it leaps; u is time into the leap
+    const ta = fishAir(e.h), v = Math.sqrt(2*K.g*e.h), u = ((((t/e.p + e.ph) % 1) + 1) % 1)*e.p;
+    if (u >= ta) return {x:e.x, y:e.y + 30, dir:1, r:FISH.r, hid:true, u, ta, vy:0};
+    return {x:e.x, y:e.y + 10 - (v*u - K.g*u*u/2), dir:1, r:FISH.r, hid:false, u, ta, vy:K.g*u - v};
+  }
   if (e.t === 'd') { const a = t-e.born; return {x:e.x0, y:e.y0 + 750*a*a, dir:1, r:11}; }
   if (e.t === 'c') {
     const d = e.x2-e.x1, u = (((t*e.sp+e.off) % (2*d)) + 2*d) % (2*d);
@@ -312,9 +419,10 @@ function newState(L) {
   prep(L);
   const S = {t:0, b:null, en:L.en.map(e => Object.assign({alive:true, dt:-1}, e)),
     st:L.st.map(()=>false), cp:-1, lives:5, dead:0, over:false, win:false, wt:0, shake:0, deaths:0,
-    cr:(L.cr||[]).map(()=>({t:-1, gone:-1})), sw:(L.sw||[]).map(()=>({on:false, t:0})), gp:(L.gt||[]).map(()=>0), bolts:[],
+    cr:(L.cr||[]).map(()=>({t:-1, gone:-1})), rf:(L.rf||[]).map(()=>({d:0, on:false})), ptc:0, sw:(L.sw||[]).map(()=>({on:false, t:0})), gp:(L.gt||[]).map(()=>0), bolts:[],
     boss: L.boss ? {x:L.boss.x, y:L.boss.fy-L.boss.r, vx:0, vy:0, r:L.boss.r, hp:L.boss.hp||3, max:L.boss.hp||3, m:'walk', tm:2.2, inv:0, pop:0, pb:L.boss.fy, hit:-9, nb:0, dd:0} : null};
   if (S.boss && L.boss.kind === 'murk') { S.boss.y = L.boss.hy; S.boss.m = 'float'; S.boss.tm = 2.4; }
+  if (S.boss && L.boss.kind === 'gulp') { S.boss.y = L.boss.fy + 110; S.boss.m = 'swim'; S.boss.tm = 2.4; }
   spawnBall(S, L.start);
   return S;
 }
@@ -324,9 +432,10 @@ function spawnBall(S, p) {
 function respawn(S, L) {
   spawnBall(S, S.cp>=0 ? L.cp[S.cp] : L.start);
   if (S.boss) { const B=S.boss; B.x=L.boss.x; B.y=L.boss.fy-B.r; B.vx=0; B.vy=0; B.m='walk'; B.tm=2; B.inv=1; B.pb=L.boss.fy;
-    if (L.boss.kind === 'murk') { B.y = L.boss.hy; B.m = 'float'; B.tm = 2.2; B.nb = 0; } }
+    if (L.boss.kind === 'murk') { B.y = L.boss.hy; B.m = 'float'; B.tm = 2.2; B.nb = 0; }
+    if (L.boss.kind === 'gulp') { B.y = L.boss.fy + 110; B.m = 'swim'; B.tm = 2.2; } }
   S.bolts = []; S.en = S.en.filter(e => e.t !== 'd' && (e.t !== 'r' || !e.ink));
-  S.cr.forEach(c => { c.t = -1; c.gone = -1; });
+  S.cr.forEach(c => { c.t = -1; c.gone = -1; }); S.rf.forEach(r => { r.d = 0; r.on = false; }); S.ptc = 0;
   (L.sw||[]).forEach((w,i) => { if (w.tm) S.sw[i].on = false; });
 }
 
@@ -372,6 +481,7 @@ function bossStep(S, L, dt, ev) {
   if (B.hp <= 0) { B.pop += dt; if (B.pop>1.8 && !S.win) { S.win=true; ev.push({e:'win'}); } return; }
   B.inv = Math.max(0, B.inv-dt);
   if (BL.kind === 'murk') return murkStep(S, L, dt, ev);
+  if (BL.kind === 'gulp') return gulpStep(S, L, dt, ev);
   const mill = BL.kind === 'mill';
   const spd = mill ? [0,200,160,120][B.hp] : [0,175,125,85][B.hp];
   const tx = S.dead>0 ? BL.x : b.x;
@@ -474,6 +584,60 @@ function murkStep(S, L, dt, ev) {
   }
 }
 
+/* Old Gulp lives in the lagoon between two shores. While Lumo stands on a
+   shore, Gulp swims to it, ripples the water, and flops out onto that shore;
+   there he lies gasping for a moment and Lumo can land on him. While Lumo is
+   in the water, Gulp leaps straight up under him instead. */
+const onShore = (BL, x) => BL.ledges.findIndex(l => x > l[0] && x < l[1]);
+function gulpStep(S, L, dt, ev) {
+  const B = S.boss, b = S.b, BL = L.boss, hp = B.hp, surf = BL.fy;
+  const shore = S.dead > 0 ? -1 : onShore(BL, b.x), deep = surf + 110;
+  if (B.m === 'swim') {
+    const tx = shore === 0 ? BL.ledges[0][1] + 60 : shore === 1 ? BL.ledges[1][0] - 60 : S.dead > 0 ? BL.x : b.x;
+    const v = [0,300,260,220,190][hp];
+    B.vx = Math.abs(tx - B.x) < 8 ? 0 : Math.sign(tx - B.x)*v; B.x += B.vx*dt;
+    B.y += (deep + Math.sin(S.t*2)*8 - B.y)*Math.min(1, dt*3);
+    B.x = Math.max(BL.ledges[0][1] + B.r*0.6, Math.min(BL.ledges[1][0] - B.r*0.6, B.x));
+    B.tm -= dt;
+    if (B.tm <= 0 && S.dead <= 0 && Math.abs(tx - B.x) < 30) { B.m = 'warn'; B.tm = [0,0.55,0.65,0.75,0.85][hp]; B.tg = shore; ev.push({e:'warn', x:B.x}); }
+  } else if (B.m === 'warn') {
+    B.y += (surf + 50 - B.y)*Math.min(1, dt*4);
+    if (B.tg < 0 && S.dead <= 0) B.x += Math.max(-120*dt, Math.min(120*dt, b.x - B.x));
+    B.tm -= dt;
+    if (B.tm <= 0) {
+      ev.push({e:'splash', x:B.x, y:surf});
+      if (B.tg >= 0) { // onto the shore, to the middle of it
+        const l = BL.ledges[B.tg], aim = hp <= 3 && S.dead <= 0 ? b.x : (l[0] + l[1])/2;
+        const tx = Math.max(l[0] + B.r + 4, Math.min(l[1] - B.r - 4, aim)), T = hp <= 2 ? 0.85 : 1.0, ty = l[2] - B.r;
+        B.m = 'leap'; B.vx = (tx - B.x)/T; B.vy = (ty - B.y)/T - K.g*T/2;
+      } else { B.m = 'breach'; B.vx = 0; B.vy = -Math.sqrt(2*K.g*(B.y - (surf - 230))); }
+    }
+  } else if (B.m === 'leap' || B.m === 'breach' || B.m === 'flop') {
+    B.vy = Math.min(1400, B.vy + K.g*dt); B.x += B.vx*dt; B.y += B.vy*dt;
+    const li = onShore(BL, B.x);
+    if (B.m === 'leap' && li >= 0 && B.vy > 0 && B.y + B.r >= BL.ledges[li][2]) {
+      B.y = BL.ledges[li][2] - B.r; B.vx = 0; B.vy = 0; B.m = 'stun'; B.tm = [0,1.25,1.4,1.55,1.7][hp]; S.shake = 0.45; ev.push({e:'bland', x:B.x, y:BL.ledges[li][2]});
+    } else if (B.m !== 'leap' && B.vy > 0 && li < 0 && B.y > surf + 10) {
+      B.m = 'swim'; B.tm = [0,0.9,1.2,1.5,1.9][hp]; ev.push({e:'splash', x:B.x, y:surf});
+    } else if (B.y > deep + 40) { B.m = 'swim'; B.tm = 1; }
+  } else if (B.m === 'stun') {
+    B.tm -= dt;
+    if (B.tm <= 0) { B.m = 'flop'; const tx = B.x < BL.x ? BL.ledges[0][1] + 140 : BL.ledges[1][0] - 140; B.vx = (tx - B.x)/0.8; B.vy = -560; }
+  }
+  B.x = Math.max(BL.x0+B.r, Math.min(BL.x1-B.r, B.x));
+  if (S.dead>0 || S.win) return;
+  const dx=b.x-B.x, dy=b.y-B.y, rr=K.r+B.r-6;
+  if (dx*dx+dy*dy < rr*rr) {
+    if (B.m === 'stun') {
+      if (dy < -B.r*0.35 && b.vy > -100) {
+        if (B.inv <= 0) { B.hp--; B.inv = 1.8; B.hit = S.t; S.shake = 0.4; ev.push({e:'bosshit', x:B.x, y:B.y-B.r}); if (B.hp > 0) { B.tm = Math.min(B.tm, 0.25); } }
+        b.vy = -820; b.vx = (dx>=0?1:-1)*240; b.jc=false; b.gr=false; b.cy=0;
+      } else { b.vx = (dx>=0?1:-1)*320; b.vy = Math.min(b.vy, -260); b.gr=false; b.cy=0; }
+    } else if (B.inv <= 0 && B.m !== 'flop' && B.m !== 'swim') die(S, ev);
+    else if (B.m === 'swim' && B.inv <= 0 && dy > -B.r*0.2) die(S, ev);
+  }
+}
+
 function step(S, L, inp) {
   const ev = [], dt = K.dt;
   S.t += dt; if (S.shake>0) S.shake -= dt;
@@ -512,6 +676,18 @@ function step(S, L, inp) {
   if (L.wz) for (const z of L.wz) if (b.x>z.x && b.x<z.x+z.w && b.y>z.y && b.y<z.y+z.h) {
     b.vy += z.fy*dt; if (b.vy < -520) b.vy = -520; b.wind = true; b.jc = false;
   }
+  b.wet = 0;
+  if (L.wa) for (const z of L.wa) if (b.x > z.x0 && b.x < z.x1 && b.y > z.y - K.r*0.3) {
+    const dep = Math.min(1.8, (b.y - (z.y - K.r*0.3))/K.r);
+    b.vy -= (K.g + 950)*dep*dt; b.vy *= 1 - 2.6*dt;
+    if (!dir) b.vx *= 1 - 1.2*dt;
+    b.x += z.cur*Math.min(1, dep)*dt;
+    if (b.y > z.y + 150) { b.y = z.y + 150; if (b.vy > 0) b.vy = 0; }
+    if (!b.wasWet && b.vy > 200) ev.push({e:'splash', x:b.x, y:z.y});
+    b.wet = dep; if (dep < 1.3) b.cy = K.coy; b.jc = false;
+    break;
+  }
+  b.wasWet = b.wet > 0;
   b.x += b.vx*dt; b.y += b.vy*dt;
   const wasGr = b.gr, vyb = b.vy;
   b.gr = false; b.pad = false; b.ice = false;
@@ -538,12 +714,20 @@ function step(S, L, inp) {
     if (st.t >= 0 && st.gone < 0 && S.t - st.t > 0.5) { st.gone = S.t; ev.push({e:'crumble', x:c.x + c.w/2, y:c.y}); }
     if (st.gone < 0) crs.push(i);
   });
+  // lily rafts sink while Lumo stands on them and float back up after
+  const rfs = (L.rf||[]).map((r, i) => { const st = S.rf[i], y = r.y + st.d; return {pts:rect(r.x, y, r.w, 18), bb:[r.x, y, r.x+r.w, y+18], vy: st.on ? 75 : st.d > 0 ? -50 : 0}; });
+  const rfOn = [];
   for (let it=0; it<2; it++) {
     for (const s of L.s) collideShape(b, s.p, s.bb, 0, 0, s.k);
     for (const m of mvs) collideShape(b, m.pts, m.bb, m.q.vx, m.q.vy, 'p');
     for (const g of gts) collideShape(b, g.pts, g.bb, 0, 0, 'w');
     for (const i of crs) { const c = L.cr[i], g0 = b.gr; b.gr = false; collideShape(b, c.p, c.bb, 0, 0, 'p'); if (b.gr && S.cr[i].t < 0) S.cr[i].t = S.t; b.gr = b.gr || g0; }
+    rfs.forEach((r, i) => { const g0 = b.gr; b.gr = false; collideShape(b, r.pts, r.bb, 0, r.vy, 'p'); if (b.gr) rfOn[i] = true; b.gr = b.gr || g0; });
   }
+  S.rf.forEach((st, i) => { if (rfOn[i] && !st.on) ev.push({e:'raft', x:L.rf[i].x + L.rf[i].w/2, y:L.rf[i].y + st.d}); st.on = !!rfOn[i]; st.d = st.on ? Math.min(700, st.d + 75*dt) : Math.max(0, st.d - 50*dt); });
+  // whirlpools carry Lumo to their twin and spit him out upwards
+  if (L.pt) { S.ptc = Math.max(0, S.ptc - dt); if (S.ptc <= 0) for (const p of L.pt) if ((b.x-p.x1)**2 + (b.y-p.y1)**2 < 34*34) {
+    ev.push({e:'warp', x:p.x1, y:p.y1, x2:p.x2, y2:p.y2}); b.x = p.x2; b.y = p.y2; b.vy = -520; b.vx *= 0.5; b.gr = false; b.cy = 0; b.jc = false; S.ptc = 0.8; break; } }
   if (b.gr && L.ice) for (const r of L.ice) if (b.x > r[0] && b.x < r[1] && b.y > -900) { b.ice = true; break; }
   if (b.gr) { b.cy = K.coy; if (!wasGr && vyb>380) { b.sq=Math.min(1,vyb/1100); ev.push({e:'land', x:b.x, y:b.y+K.r, v:vyb}); } }
   else b.cy = Math.max(0, b.cy-dt);
@@ -555,7 +739,7 @@ function step(S, L, inp) {
   if (b.x > L.w-K.r) { b.x=L.w-K.r; if (b.vx>0) b.vx=0; }
   // hazards
   for (const s of L.sp) if (circRect(b.x,b.y,K.r-3, s[0]+4, s[1]-15, s[0]+s[2]-4, s[1])) { die(S,ev); return ev; }
-  if (b.y > K.death) { die(S, ev); return ev; }
+  if (b.y > K.death && !b.wet) { die(S, ev); return ev; }
   if (L.lz) for (const z of L.lz) {
     const ph = boltPhase(z, S.t);
     if (ph >= BOLT.warn && ph < BOLT.warn + BOLT.hit && b.x + K.r*0.5 > z.x && b.x - K.r*0.5 < z.x + z.w) { die(S, ev); return ev; }
@@ -567,6 +751,7 @@ function step(S, L, inp) {
     if (e.t==='d') { const p=enemyPos(e,S.t); if (p.y > e.fl-10) { e.alive=false; e.dt=S.t; e.dx=p.x; e.dy=e.fl-10; ev.push({e:'splash', x:p.x, y:e.fl}); continue; } }
     if (e.born!==undefined && S.t-e.born < (e.t==='d' ? 0 : e.t==='r'?0.15:0.6)) continue;
     const p = enemyPos(e, S.t), dx=b.x-p.x, dy=b.y-p.y, rr=K.r+p.r-3;
+    if (p.hid) continue;
     if (e.t==='c') {
       // storm clouds are soft to land on and bounce you high; their hail hurts
       if (dx*dx+dy*dy < rr*rr && dy < -p.r*0.35 && b.vy > -60) { b.vy = -980; b.jc=false; b.gr=false; b.cy=0; ev.push({e:'puff', x:p.x, y:p.y-p.r}); }
@@ -592,6 +777,6 @@ function step(S, L, inp) {
   return ev;
 }
 
-const api = {K, LEVELS, BOLT, prep, newState, step, moverAt, enemyPos, respawn, hailOf, boltPhase};
+const api = {K, LEVELS, BOLT, FISH, fishAir, prep, newState, step, moverAt, enemyPos, respawn, hailOf, boltPhase};
 if (typeof module!=='undefined' && module.exports) module.exports = api; else root.LumoCore = api;
 })(typeof window!=='undefined' ? window : this);
