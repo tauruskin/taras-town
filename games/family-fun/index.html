@@ -232,6 +232,7 @@ svg{display:block}
 
 <script src="words.js"></script>
 <script src="core.js"></script>
+<script src="padnav.js"></script>
 <script>
 'use strict';
 (function () {
@@ -540,7 +541,7 @@ function redraw() { if (current) go(current.name, current.args); }
 function bar(left, title, right) {
   return h('div', { class: 'bar' }, left, title !== null ? h('h1', null, title) : h('div', { class: 'sp' }), right);
 }
-function backBtn(fn) { return h('button', { class: 'ib', 'aria-label': T('backAria'), svg: UI.back, onclick: fn }); }
+function backBtn(fn) { return h('button', { class: 'ib', 'aria-label': T('backAria'), svg: UI.back, 'data-pad-back': true, onclick: fn }); }
 function seg(options, value, onPick, disabled) {
   return h('div', { class: 'seg' }, options.map(([v, label]) =>
     h('button', { class: v === value ? 'on' : null, disabled: disabled || null, 'data-v': String(v),
@@ -558,7 +559,7 @@ function ask(question, yesLabel, noLabel, onYes) {
   modal = h('div', { class: 'modal', onclick: (e) => { if (e.target === modal) closeModal(); } },
     h('div', null, h('b', null, question),
       h('div', { class: 'btns' },
-        h('button', { class: 'pill ghost', onclick: closeModal }, noLabel),
+        h('button', { class: 'pill ghost', 'data-pad-back': true, onclick: closeModal }, noLabel),
         h('button', { class: 'pill', onclick: () => { closeModal(); onYes(); } }, yesLabel))));
   document.body.append(modal);
 }
@@ -636,14 +637,14 @@ const SCREENS = {};
 
 // ------------------------------------------------------------------ home
 SCREENS.home = function () {
-  const hub = h('a', { class: 'ib', href: '../../index.html', 'aria-label': T('homeAria'), svg: UI.home });
+  const hub = h('a', { class: 'ib', href: '../../index.html', 'aria-label': T('homeAria'), svg: UI.home, 'data-pad-back': true });
   const lang = h('button', { class: 'ib', 'aria-label': T('langAria'), onclick: () => {
     S.lang = LANGS[(LANGS.indexOf(S.lang) + 1) % LANGS.length]; document.documentElement.lang = S.lang; save(); redraw();
   } }, T('langName'));
   const snd = h('button', { class: 'ib', 'aria-label': T('soundAria'), svg: S.sound ? UI.soundOn : UI.soundOff, onclick: () => {
     S.sound = !S.sound; save(); redraw(); if (S.sound) SFX.ok();
   } });
-  const tile = (cls, pic, name, sub, fn, id) => h('button', { class: 'tile ' + cls, onclick: fn, 'data-go': id },
+  const tile = (cls, pic, name, sub, fn, id) => h('button', { class: 'tile ' + cls, onclick: fn, 'data-go': id, 'data-pad-default': id === 'explain' || null },
     h('span', { class: 'ti', svg: pic }), h('b', null, name), h('small', null, sub));
   return h('div', { style: 'display:contents' },
     bar(hub, null, [h('div', { style: 'text-align:center;flex:1' }), lang, snd]),
@@ -672,7 +673,7 @@ SCREENS.wsetup = function () {
       if (w.teams.length < 4) { let k = 0; while (w.teams.includes(k)) k++; w.teams.push(k); save(); redraw(); }
     } }, '+'));
   const title = w.way === 'explain' ? T('modeExplain') : T('modeShow');
-  const play = h('button', { class: 'pill', 'data-go': 'play', onclick: () => {
+  const play = h('button', { class: 'pill', 'data-go': 'play', 'data-pad-default': true, onclick: () => {
     if (w.quick) go('quick'); else { startWordGame(); go('ready'); }
   } }, h('span', { svg: UI.play }), T('play'));
   return h('div', { style: 'display:contents' },
@@ -721,7 +722,7 @@ SCREENS.ready = function () {
         h('div', { class: 'who' }, h('span', { class: 'dot', style: 'background:' + t.color }), teamName(t.name)),
         h('div', { class: 'lead' }, T(lead)),
         h('div', { class: 'small' }, T('readyRule')),
-        h('button', { class: 'pill lg', 'data-go': 'start', onclick: () => { G.startTurn(now()); drawing = false; go('turn'); } },
+        h('button', { class: 'pill lg', 'data-go': 'start', 'data-pad-default': true, onclick: () => { G.startTurn(now()); drawing = false; go('turn'); } },
           h('span', { svg: UI.play }), T('start') + ' · ' + G.seconds + ' ' + T('sec'))),
       scoreList(G.cur)));
 };
@@ -788,6 +789,44 @@ function drawPad(text, timeUp) {
   });
   const end = () => { last = null; };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  // A game controller can draw too (Dec 2026, for the TV): the right stick
+  // moves a pencil dot and R2 or R1 held draws. The left stick and the d-pad
+  // still move between the buttons. The dot only appears once the right
+  // stick is used, so it never shows on a phone.
+  const dot = h('i', { style: 'position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;' +
+    'border:3px solid #FFE14D;pointer-events:none;display:none;z-index:3' });
+  pad.append(dot);
+  let pen = null, penLast = null;
+  function penTick() {
+    if (!pad.isConnected) return;
+    requestAnimationFrame(penTick);
+    if (!cx) return;
+    let gx = 0, gy = 0, down = false;
+    let ps = [];
+    try { ps = (navigator.getGamepads && navigator.getGamepads()) || []; } catch (er) { ps = []; }
+    for (const g of ps) {
+      if (!g || g.connected === false) continue;
+      const ax = +g.axes[2] || 0, ay = +g.axes[3] || 0;
+      if (Math.abs(ax) > Math.abs(gx)) gx = ax;
+      if (Math.abs(ay) > Math.abs(gy)) gy = ay;
+      const b = (i) => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.3));
+      down = down || b(5) || b(7);
+    }
+    if (Math.hypot(gx, gy) < 0.2) { gx = 0; gy = 0; }
+    const r = cv.getBoundingClientRect();
+    if (!pen) { if (!gx && !gy && !down) return; pen = [r.width / 2, r.height / 2]; }
+    const sp = Math.max(4, r.height / 70);
+    pen = [Math.max(0, Math.min(r.width, pen[0] + gx * sp)), Math.max(0, Math.min(r.height, pen[1] + gy * sp))];
+    dot.style.display = 'block';
+    dot.style.left = (cv.offsetLeft + pen[0]) + 'px'; dot.style.top = (cv.offsetTop + pen[1]) + 'px';
+    if (down) {
+      cx.strokeStyle = color; cx.fillStyle = color;
+      if (!penLast) { cx.beginPath(); cx.arc(pen[0], pen[1], cx.lineWidth / 2, 0, Math.PI * 2); cx.fill(); }
+      else { cx.beginPath(); cx.moveTo(penLast[0], penLast[1]); cx.lineTo(pen[0], pen[1]); cx.stroke(); }
+      penLast = pen;
+    } else penLast = null;
+  }
+  requestAnimationFrame(penTick);
   return pad;
 }
 
@@ -834,7 +873,7 @@ SCREENS.turn = function () {
     const cover = h('div', { class: 'cover' }, h('b', null, T('paused')),
       h('div', { class: 'btns' },
         h('button', { class: 'pill ghost', onclick: () => ask(T('leaveQ'), T('leave'), T('stay'), leaveWordGame) }, T('leaveGame')),
-        h('button', { class: 'pill', 'data-go': 'resume', onclick: () => { G.resume(now()); cover.remove(); } }, h('span', { svg: UI.play }), T('resume'))));
+        h('button', { class: 'pill', 'data-go': 'resume', 'data-pad-default': true, 'data-pad-back': true, onclick: () => { G.resume(now()); cover.remove(); } }, h('span', { svg: UI.play }), T('resume'))));
     mid.append(cover);
   }
   if (G.paused) showPause();
@@ -853,7 +892,7 @@ SCREENS.turn = function () {
   return h('div', { class: 'turn' },
     h('button', { class: 'big no', 'data-go': 'skip', onclick: () => mark('skip') }, h('span', { svg: UI.cross }), T('skip')),
     mid,
-    h('button', { class: 'big ok', 'data-go': 'ok', onclick: () => mark('ok') }, h('span', { svg: UI.check }), T('got')));
+    h('button', { class: 'big ok', 'data-go': 'ok', 'data-pad-default': true, onclick: () => mark('ok') }, h('span', { svg: UI.check }), T('got')));
 };
 
 SCREENS.review = function () {
@@ -864,7 +903,7 @@ SCREENS.review = function () {
     return h('button', { class: 'wchip ' + w.res, 'data-i': String(i), onclick: () => { G.toggle(i); redraw(); } },
       h('i', { svg: w.res === 'ok' ? UI.check : UI.cross }), wordText(G.level, w.card));
   }));
-  const next = h('button', { class: 'pill', 'data-go': 'confirm', onclick: () => {
+  const next = h('button', { class: 'pill', 'data-go': 'confirm', 'data-pad-default': true, onclick: () => {
     G.confirm();
     if (G.phase === 'over') { SFX.win(); go('over'); confetti(); } else go('ready');
   } }, T('next'), h('span', { svg: UI.play }));
@@ -885,7 +924,7 @@ SCREENS.over = function () {
         h('div', { class: 'who', 'data-winner': String(G.winner) }, h('span', { class: 'dot', style: 'background:' + win.color }), T('wins', { t: teamName(win.name) })),
         h('div', { class: 'btns' },
           h('button', { class: 'pill ghost', onclick: () => { G = null; go('home'); } }, T('menu')),
-          h('button', { class: 'pill', 'data-go': 'again', onclick: () => { startWordGame(); go('ready'); } }, T('again')))),
+          h('button', { class: 'pill', 'data-go': 'again', 'data-pad-default': true, onclick: () => { startWordGame(); go('ready'); } }, T('again')))),
       scoreList(-1)));
 };
 
@@ -904,7 +943,7 @@ SCREENS.quick = function (args) {
   return h('div', { class: 'turn' },
     h('button', { class: 'big no', 'data-go': 'skip', onclick: () => step(false) }, h('span', { svg: UI.cross }), T('skip')),
     mid,
-    h('button', { class: 'big ok', 'data-go': 'ok', onclick: () => step(true) }, h('span', { svg: UI.check }), T('got')));
+    h('button', { class: 'big ok', 'data-go': 'ok', 'data-pad-default': true, onclick: () => step(true) }, h('span', { svg: UI.check }), T('got')));
 };
 function newQuickWord() {
   const w = S.word;
@@ -964,7 +1003,7 @@ SCREENS.pup = function () {
     bar(backBtn(() => go('mmenu')), T(M.game), null),
     h('div', { class: 'body' }, h('div', { class: 'center' },
       h('div', { class: 'who' }, h('span', { class: 'dot', style: 'background:' + COLORS[M.cur] }), T('playerUp', { p: playerName(M.cur) })),
-      h('button', { class: 'pill lg', 'data-go': 'start', onclick: () => go(M.game) }, h('span', { svg: UI.play }), T('start')))));
+      h('button', { class: 'pill lg', 'data-go': 'start', 'data-pad-default': true, onclick: () => go(M.game) }, h('span', { svg: UI.play }), T('start')))));
 };
 
 // ---------------------------------------------------------------- pairs
@@ -1112,7 +1151,7 @@ SCREENS.changed = function () {
     say.textContent = T('look');
     const fill = h('i');
     const bar1 = h('div', { class: 'look' }, fill);
-    extra.replaceChildren(bar1, h('button', { class: 'pill', 'data-go': 'done', onclick: hideNow }, T('done')));
+    extra.replaceChildren(bar1, h('button', { class: 'pill', 'data-go': 'done', 'data-pad-default': true, onclick: hideNow }, T('done')));
     stats();
     const t0 = now();
     const id = every(() => {
@@ -1213,8 +1252,16 @@ SCREENS.mres = function () {
     h('div', { class: 'body scroll' }, h('div', { class: 'center' }, kids,
       h('div', { class: 'btns' },
         h('button', { class: 'pill ghost', onclick: () => go('mmenu') }, T('menu')),
-        h('button', { class: 'pill', 'data-go': 'again', onclick: () => startMemory(M.game) }, T('again'))))));
+        h('button', { class: 'pill', 'data-go': 'again', 'data-pad-default': true, onclick: () => startMemory(M.game) }, T('again'))))));
 };
+
+// A game controller or the TV remote (Dec 2026): a ring moves between the
+// buttons, Cross or OK presses, Circle or Back presses the screen's own back
+// button (marked data-pad-back). See padnav.js. window.tvBack is what the
+// Android TV app calls for the remote's Back button.
+let padMenu = null;
+try { padMenu = window.PadNav.menu({ active: () => true }); } catch (e) { padMenu = null; }
+window.tvBack = () => { if (padMenu) padMenu.back(); return true; };
 
 go('home');
 })();

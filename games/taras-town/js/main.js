@@ -21,6 +21,7 @@ import { Car, createCars, vehicleIndexOf, drawHelipad } from './car.js';
 import { liftToward, canLandAt, drawFlyingShadow, drawFlyingBody } from './flight.js';
 import { Camera } from './camera.js';
 import { Input } from './input.js';
+import './padnav.js';
 import { Menu, drawMissionIcon, drawSoundButton, drawHomeButton, drawMusicButton, drawNameplate } from './ui.js';
 import { createNpcs } from './npc.js';
 import { Animals, drawAnimal, trail } from './animals.js';
@@ -136,6 +137,21 @@ if (fromUrl) {
   // as they did before there was an opening screen at all.
   startScreenUi.straightToPlay();
 }
+
+// A controller or the TV remote on the opening screens: a ring moves between
+// the buttons, Cross or OK presses, Circle or Back takes the panel's own way
+// back (marked data-pad-back in index.html). In the town itself the
+// controller is read by input.js instead. window.tvBack is what the Android
+// TV app calls when the remote's Back button is pressed.
+let startNav = null;
+try {
+  startNav = window.PadNav.menu({ active: () => !running });
+} catch (_) {}
+window.tvBack = () => {
+  if (running) return input.padBack();
+  if (startNav) startNav.back();
+  return true;
+};
 
 function startGame(chosenRoom, chosenName) {
   const room = fromUrl || chosenRoom || null;
@@ -284,6 +300,7 @@ function frame(now) {
   update(dt);
   updateMusic();
   render();
+  input.drawPadFocus(ctx, dpr);
 
   requestAnimationFrame(frame);
 }

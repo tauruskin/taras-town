@@ -21,3 +21,13 @@ try {
 } catch (err) {
   // Never let this stop the hub from starting.
 }
+
+// A controller or the TV remote's arrows move a ring between the tiles, and
+// Cross or OK opens the game. See js/padnav.js. Like the service worker above,
+// this is a bonus: if it fails, the tiles still work by touch exactly as before.
+import './padnav.js';
+try {
+  window.PadNav.menu({ active: () => true });
+} catch (err) {
+  // Never let this stop the hub from starting.
+}

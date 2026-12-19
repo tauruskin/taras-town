@@ -116,6 +116,7 @@ export class Input {
     this._jump = false;
     this._tap = null;
     this._action = null;
+    this._padPanel = null;
   }
 
   /**
@@ -138,6 +139,7 @@ export class Input {
 
   _held(name) {
     if (this._keys.has(name)) return true;
+    if (this.controls && this._pad && this._pad[name]) return true;
     for (const v of this._pointers.values()) if (v === name) return true;
     return false;
   }
@@ -164,6 +166,40 @@ export class Input {
 
   /** The corner button pressed since this was last asked — 'restart', 'levels' or null — consumed. */
   takeAction() { const a = this._action; this._action = null; return a; }
+
+  /**
+   * A game controller (a PS4 pad on the TV), added Dec 2026. Called once a
+   * frame by main.js; `live` is false while a screen of buttons is up, when
+   * js/padnav.js has the controller instead, and then this only keeps track
+   * of what is held so that nothing still held counts as a new press later.
+   *
+   * During play: the left stick or the d-pad rolls, Cross or d-pad up jumps,
+   * Square restarts the level and Options or Circle goes to level select —
+   * the same names the corner buttons give, through the same `_action`.
+   * On the results panel: Square is retry and Circle, Triangle or Options is
+   * level select. Cross does nothing there on purpose: it is the jump, and a
+   * thumb still jumping at the flag must not throw away the next level.
+   */
+  pollPad(live) {
+    const P = typeof window !== 'undefined' && window.PadNav;
+    if (!P) return;
+    if (!this._padStep) this._padStep = P.tracker();
+    const s = P.read();
+    const ev = this._padStep(s, performance.now());
+    this._pad = live ? { left: s.left || s.sleft, right: s.right || s.sright } : null;
+    if (!live) return;
+    if (this.controls) {
+      if (ev.press.a || ev.press.up) this._jump = true;
+      if (ev.press.x) this._action = 'restart';
+      if (ev.press.start || ev.press.b) this._action = 'levels';
+    } else {
+      if (ev.press.x) this._padPanel = 'retry';
+      if (ev.press.b || ev.press.y || ev.press.start) this._padPanel = 'levels';
+    }
+  }
+
+  /** A results-panel choice made on a controller, 'retry' or 'levels', consumed. */
+  takePadPanel() { const p = this._padPanel || null; this._padPanel = null; return p; }
 
   /** What to draw as pressed. */
   held() {

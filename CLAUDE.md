@@ -64,6 +64,26 @@ nothing but the hub:
   word game, so it has words on screen; the user granted it a named
   exception for that on Dec 15 2026; see the rule itself below.
 
+**Controllers and the TV (Dec 2026).** At the user's request the whole site
+plays on an Android TV with a PS4 controller. Two pieces, both inert on a
+phone (nothing shows and nothing changes until a controller is pressed or an
+arrow key is used):
+
+- `padnav.js` reads controllers (the Gamepad API's "standard" layout: Cross is
+  button 0, Circle 1, Square 2, Triangle 3, Options 9) and moves a yellow ring
+  between the HTML buttons of a screen. Cross or the remote's OK presses the
+  ringed button; Circle, Escape or the remote's Back presses the visible
+  button marked `data-pad-back`; `data-pad-default` marks where the ring
+  starts. The same file is copied, identical, to `js/` (the hub),
+  `games/taras-town/js/`, `games/pushkar-ball/js/` and `games/family-fun/`:
+  change one, change all four. Lumo carries its own few lines in
+  `index.html`, because it must work as one file on its own.
+- In play, each game reads the controller itself: Taras Town and Pushkar Ball
+  in their `input.js` (feeding the same presses a tap gives), Lumo in its
+  `padTick`, Family Fun's drawing pad with the right stick and R2.
+  `window.tvBack()` is what the Android TV app calls for the remote's Back
+  button; every game defines it. The TV app itself lives outside this repo.
+
 There is deliberately **no shared code between the games**, and none should be
 invented: two games is not enough to know what a shared layer should be, and
 inventing one couples them for no gain.

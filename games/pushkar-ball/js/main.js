@@ -15,6 +15,7 @@ import { CONFIG } from './config.js';
 import { LEVELS } from './levels.js';
 import { Camera } from './camera.js';
 import { Input } from './input.js';
+import './padnav.js';
 import { Buttons, Overlay, Panel, Hearts, Score } from './ui.js';
 import { Flow } from './flow.js';
 import { loadProgress, saveProgress, markWon, loadBest, saveBest, recordBest } from './save.js';
@@ -200,6 +201,22 @@ for (const id of ['hub-button', 'levels-hub-button']) {
   });
 }
 
+// A controller or the TV remote on the opening screen and level select: a
+// ring moves between the buttons, Cross or OK presses, Circle or Back takes
+// the screen's way out (the buttons marked data-pad-back in index.html).
+// During play the controller is read by input.js instead. window.tvBack is
+// what the Android TV app calls when the remote's Back button is pressed:
+// during play it opens level select, like the corner button.
+let padMenu = null;
+try {
+  padMenu = window.PadNav.menu({ active: () => !playing });
+} catch (_) {}
+window.tvBack = () => {
+  if (playing) showLevels();
+  else if (padMenu) padMenu.back();
+  return true;
+};
+
 // ---------------------------------------------------------------------------
 // The loop
 // ---------------------------------------------------------------------------
@@ -209,6 +226,8 @@ function frame(now) {
 
   const dt = last ? Math.min((now - last) / 1000, CONFIG.MAX_FRAME) : 0;
   last = now;
+
+  input.pollPad(playing);
 
   if (playing) {
     // Fixed-step, so the physics is identical on a 60Hz phone and a 144Hz
@@ -270,6 +289,12 @@ function frame(now) {
     if ((tap && flow.tap(tap.x, tap.y, cssW, cssH) === 'levels') ||
         (action && flow.act(action) === 'levels')) {
       showLevels();
+    }
+    // The same two panel buttons, chosen on a controller (see input.js).
+    const padPanel = input.takePadPanel();
+    if (padPanel && flow.mode === 'won') {
+      if (padPanel === 'retry') flow.start(flow.levelIndex);
+      else showLevels();
     }
   }
 

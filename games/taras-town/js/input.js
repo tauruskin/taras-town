@@ -64,6 +64,14 @@ export class Input {
     this._buttonPointers = new Map();  // pointerId -> button id (held down)
     this._presses = new Set();         // buttons pressed since last checked
 
+    // A game controller (a PS4 pad on the TV): see `_pollPad` below.
+    this._padStep = null;        // PadNav.tracker(), made on first use
+    this._padVector = ZERO;      // the left stick or d-pad, like the joystick
+    this._padActionHeld = false; // Cross held, to draw the action button pushed
+    this._padCursor = false;     // the ring is choosing among on-screen buttons
+    this._padFocus = null;       // id of the button the ring is on
+    this.padUsed = false;        // a controller has been used: show the ring
+
     this._bind();
     this._bindKeys();
   }
@@ -76,6 +84,7 @@ export class Input {
    */
   get vector() {
     if (this.stickPointerId !== null) return this._stickVector;
+    if (this._padVector.mag > 0) return this._padVector;
     return this._keyVector();
   }
 
@@ -127,6 +136,142 @@ export class Input {
   /** Called each frame by the game to say which buttons exist right now. */
   setButtons(list) {
     this.buttons = list;
+    this._pollPad();
+  }
+
+  // ---------------------------------------------------------------------
+  // Game controller (added Dec 2026, for playing on the TV)
+  // ---------------------------------------------------------------------
+  //
+  // Read once a frame, from setButtons, because that is the moment the list
+  // of buttons for this frame is known and before any press is consumed.
+  //
+  // Walking: the left stick (with its strength, like the joystick) or the
+  // d-pad. Cross is the action button, Triangle opens the whole-town map,
+  // Options opens the shop. Square shows a yellow ring on the screen's own
+  // buttons; the d-pad moves it, Cross presses what it is on, and Circle or
+  // Square puts it away. Whenever the map, the shop or the furniture picker
+  // is open the ring is there by itself, and Circle closes them.
+  //
+  // Every press goes through `_presses`, exactly like a tap, so the rest of
+  // the game never learns a controller exists.
+  _pollPad() {
+    const P = typeof window !== 'undefined' && window.PadNav;
+    if (!P) return;
+    if (!this._padStep) this._padStep = P.tracker();
+    const s = P.read();
+    const ev = this._padStep(s, performance.now());
+    if (ev.any) this.padUsed = true;
+
+    const ids = this.buttons.map((b) => b.id);
+    const close = ['map-close', 'menu-close', 'picker-close'].find((id) => ids.includes(id));
+    const cursor = !!close || this._padCursor;
+    this._padActionHeld = !cursor && s.a;
+
+    if (cursor) {
+      this._padVector = ZERO;
+      if (ids.length === 1 && close === 'map-close') {
+        // The whole-town map: any button shuts it, like a tap anywhere.
+        if (ev.press.a || ev.press.b || ev.press.y || ev.press.x) this._presses.add('map-close');
+        return;
+      }
+      if (!ids.includes(this._padFocus)) this._padFocus = this._padDefault();
+      if (ev.dir) this._padMove(ev.dir);
+      if (ev.press.a && this._padFocus) this._presses.add(this._padFocus);
+      if (ev.press.b) {
+        if (close) this._presses.add(close); else this._padCursor = false;
+      }
+      if (ev.press.x && !close) this._padCursor = false;
+      if (ev.press.start && !close && ids.includes('menu-open')) {
+        this._padCursor = false;
+        this._presses.add('menu-open');
+      }
+      return;
+    }
+
+    // Walking or driving.
+    let x = s.lx, y = s.ly, mag = Math.min(1, Math.hypot(x, y));
+    if (mag === 0) {
+      x = (s.right ? 1 : 0) - (s.left ? 1 : 0);
+      y = (s.down ? 1 : 0) - (s.up ? 1 : 0);
+      mag = x || y ? 1 : 0;
+    }
+    if (mag > 0) {
+      const d = Math.hypot(x, y);
+      this._padVector = { x: x / d, y: y / d, mag };
+    } else {
+      this._padVector = ZERO;
+    }
+    if (ev.press.a) this._presses.add('action');
+    if (ev.press.y && ids.includes('minimap')) this._presses.add('minimap');
+    if (ev.press.start && ids.includes('menu-open')) this._presses.add('menu-open');
+    if (ev.press.x) { this._padCursor = true; this._padFocus = this._padDefault(); }
+  }
+
+  /** The button the ring starts on: the first that is not a corner button. */
+  _padDefault() {
+    const corner = new Set(['sound', 'music', 'menu-home', 'menu-close',
+      'picker-close', 'map-close', 'menu-open', 'minimap']);
+    const b = this.buttons.find((x) => !corner.has(x.id)) || this.buttons[0];
+    return b ? b.id : null;
+  }
+
+  /** Move the ring to the nearest button in that direction. */
+  _padMove(dir) {
+    const from = this.buttons.find((b) => b.id === this._padFocus);
+    if (!from) { this._padFocus = this._padDefault(); return; }
+    let best = null, bestScore = Infinity;
+    for (const b of this.buttons) {
+      if (b === from || b.id === 'map-close') continue;
+      const dx = b.x - from.x, dy = b.y - from.y;
+      const along = dir === 'left' ? -dx : dir === 'right' ? dx : dir === 'up' ? -dy : dy;
+      if (along <= 4) continue;
+      const across = dir === 'left' || dir === 'right' ? Math.abs(dy) : Math.abs(dx);
+      const score = along + across * 2.2;
+      if (score < bestScore) { bestScore = score; best = b; }
+    }
+    if (best) this._padFocus = best.id;
+  }
+
+  /**
+   * The remote's Back button (and Escape): shut whatever is open, put the
+   * ring away, and otherwise go back to the opening screen, the same as the
+   * home button. Returns true: in the game, Back always has something to do.
+   */
+  padBack() {
+    const ids = this.buttons.map((b) => b.id);
+    const close = ['map-close', 'menu-close', 'picker-close'].find((id) => ids.includes(id));
+    if (close) this._presses.add(close);
+    else if (this._padCursor) this._padCursor = false;
+    else if (ids.includes('menu-home')) this._presses.add('menu-home');
+    return true;
+  }
+
+  /** The yellow ring round the button a controller is on. Screen pixels. */
+  drawPadFocus(ctx, dpr) {
+    if (!this.padUsed) return;
+    const ids = this.buttons.map((b) => b.id);
+    const cursor = this._padCursor ||
+      ['menu-close', 'picker-close'].some((id) => ids.includes(id));
+    if (!cursor) return;
+    const b = this.buttons.find((x) => x.id === this._padFocus);
+    if (!b || b.id === 'map-close') return;
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#FFE14D';
+    ctx.shadowColor = 'rgba(255,225,77,0.9)';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    if (b.w !== undefined) {
+      const w = b.w + 12, h = b.h + 12;
+      if (ctx.roundRect) ctx.roundRect(b.x - w / 2, b.y - h / 2, w, h, 12);
+      else ctx.rect(b.x - w / 2, b.y - h / 2, w, h);
+    } else {
+      ctx.arc(b.x, b.y, b.r + 7, 0, Math.PI * 2);
+    }
+    ctx.stroke();
+    ctx.restore();
   }
 
   /**
@@ -141,7 +286,7 @@ export class Input {
 
   /** Is a finger currently resting on this button? Used to draw it pushed in. */
   isHeld(id) {
-    if (id === 'action' && this._actionKeyDown) return true;
+    if (id === 'action' && (this._actionKeyDown || this._padActionHeld)) return true;
     for (const held of this._buttonPointers.values()) {
       if (held === id) return true;
     }

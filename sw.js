@@ -47,6 +47,7 @@ const PRECACHE = [
   './manifest.json',
   './css/hub.css',
   './js/hub.js',
+  './js/padnav.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
 
@@ -73,6 +74,7 @@ const PRECACHE = [
   './games/taras-town/js/net.js',
   './games/taras-town/js/startscreen.js',
   './games/taras-town/js/minimap.js',
+  './games/taras-town/js/padnav.js',
   './games/taras-town/js/music.js',
   './games/taras-town/js/vendor/peerjs.min.js',
 
@@ -94,6 +96,7 @@ const PRECACHE = [
   './games/pushkar-ball/index.html',
   './games/pushkar-ball/css/style.css',
   './games/pushkar-ball/js/main.js',
+  './games/pushkar-ball/js/padnav.js',
   './games/pushkar-ball/js/config.js',
   './games/pushkar-ball/js/physics.js',
   './games/pushkar-ball/js/levels.js',
@@ -118,6 +121,7 @@ const PRECACHE = [
   './games/family-fun/index.html',
   './games/family-fun/core.js',
   './games/family-fun/words.js',
+  './games/family-fun/padnav.js',
 ];
 
 self.addEventListener('install', (event) => {

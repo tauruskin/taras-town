@@ -1637,7 +1637,7 @@ function handle(ev) {
 }
 
 /* ---------- input ---------- */
-function input() { return {l: keys.l || tch.l, r: keys.r || tch.r, j: keys.j || tch.j}; }
+function input() { return {l: keys.l || tch.l || pad.l, r: keys.r || tch.r || pad.r, j: keys.j || tch.j || pad.j}; }
 function confirm() {
   play('click');
   if (scr === 'title') { if (prog.story) goMap(); else { storyW = 1; storyI = 0; setScr('story'); } }
@@ -1711,6 +1711,71 @@ bHome.addEventListener('click', () => { window.location.href = '../../index.html
 /* The house only makes sense inside the games site; the same file shown on
    its own has no hub to go back to. */
 if (typeof location !== 'undefined' && !/\/games\/lumo\/(index\.html)?$/.test(location.pathname)) bHome.classList.add('gone');
+
+/* ---------- game controller ----------
+   Added Dec 2026 for playing on the TV with a PS4 controller (any pad the
+   browser reports in the "standard" layout). The left stick or the d-pad
+   rolls, Cross or d-pad up jumps and is OK on every other screen, Circle or
+   Options is back (it pauses a level), Square starts the level again,
+   Triangle goes to the world map from the pause card and changes the
+   language on the title, Share turns the sound off.
+   Circle on the title goes back to all the games. Nothing here runs until a
+   controller is actually pressed, so phones and keyboards are unchanged.
+   Lumo keeps these few lines to itself rather than sharing the hub's
+   padnav.js, because it must also work as one file on its own. */
+const pad = {l:false, r:false, j:false};
+let padPrev = null, padHold = false;
+const padNext = {l:0, r:0};
+function padRead() {
+  const s = {a:false, b:false, x:false, y:false, sel:false, st:false, up:false, l:false, r:false};
+  let ps = [];
+  try { ps = (navigator.getGamepads && navigator.getGamepads()) || []; } catch (e) { ps = []; }
+  for (const p of ps) {
+    if (!p || p.connected === false) continue;
+    const b = i => !!(p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.5));
+    const ax = +(p.axes && p.axes[0]) || 0;
+    s.a = s.a || b(0); s.b = s.b || b(1); s.x = s.x || b(2); s.y = s.y || b(3);
+    s.sel = s.sel || b(8); s.st = s.st || b(9); s.up = s.up || b(12);
+    s.l = s.l || b(14) || ax < -0.5; s.r = s.r || b(15) || ax > 0.5;
+  }
+  return s;
+}
+function padBack() {
+  if (scr === 'title') { if (!bHome.classList.contains('gone')) window.location.href = '../../index.html'; }
+  else back();
+}
+window.tvBack = () => { audioInit(); padBack(); return true; };
+function padTick(now) {
+  requestAnimationFrame(padTick);
+  const s = padRead();
+  if (!padPrev) { padPrev = s; return; }
+  const hit = k => s[k] && !padPrev[k];
+  const any = hit('a') || hit('b') || hit('x') || hit('y') || hit('sel') || hit('st') || s.l || s.r || hit('up');
+  if (any) audioInit();
+  const live = scr === 'play' && !paused;
+  if (live && hit('a')) padHold = true;
+  if (!s.a) padHold = false;
+  pad.l = live && s.l; pad.r = live && s.r; pad.j = live && ((s.a && padHold) || s.up);
+  if (hit('sel')) setMute(!prog.mute);
+  if (scr === 'play') {
+    if (paused && hit('a')) confirm();
+    else if (paused && hit('x')) startLevel(lvl);
+    else if (paused && hit('y')) goMap();
+    else if (hit('b') || hit('st')) back();
+    else if (live && hit('x')) startLevel(lvl);
+  } else {
+    if (hit('a') || (scr === 'title' && hit('st'))) confirm();
+    else if (hit('b') || hit('st')) padBack();
+    else if (scr === 'title' && hit('y')) nextLang();
+    if (scr === 'map') for (const [k, d] of [['l', -1], ['r', 1]]) {
+      if (!s[k]) { padNext[k] = 0; continue; }
+      if (!padNext[k]) { padNext[k] = now + 380; mapKey(d); }
+      else if (now >= padNext[k]) { padNext[k] = now + 160; mapKey(d); }
+    }
+  }
+  padPrev = s;
+}
+requestAnimationFrame(padTick);
 
 /* ---------- loop ---------- */
 let last = performance.now(), acc = 0;

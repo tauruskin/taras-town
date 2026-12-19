@@ -64,7 +64,7 @@
     <div class="panel" id="panel-welcome">
       <!-- Back to the hub's picker screen — the same house shape shown on
            its own tile there, so the two visually match up. -->
-      <button id="hub-button" class="hub-link" aria-label="All games">
+      <button id="hub-button" class="hub-link" data-pad-back aria-label="All games">
         <svg viewBox="0 0 48 48" aria-hidden="true">
           <path d="M6 24 L24 8 L42 24 L36 24 L36 40 L12 40 L12 24 Z"/>
         </svg>
@@ -114,7 +114,7 @@
           </svg>
         </button>
       </div>
-      <button class="back" data-back="panel-name" aria-label="Go back">&#8617;</button>
+      <button class="back" data-pad-back data-back="panel-name" aria-label="Go back">&#8617;</button>
     </div>
 
     <!--
@@ -142,7 +142,7 @@
           <path d="M17 11 L37 24 L17 37 Z"/>
         </svg>
       </button>
-      <button class="back" data-back="panel-welcome" aria-label="Go back">&#8617;</button>
+      <button class="back" data-pad-back data-back="panel-welcome" aria-label="Go back">&#8617;</button>
     </div>
 
     <!-- 3. Here is your code. Tell it to the other player. -->
@@ -153,14 +153,14 @@
           <path d="M17 11 L37 24 L17 37 Z"/>
         </svg>
       </button>
-      <button class="back" data-back="panel-together" aria-label="Go back">&#8617;</button>
+      <button class="back" data-pad-back data-back="panel-together" aria-label="Go back">&#8617;</button>
     </div>
 
     <!-- 4. Type the code you were told. -->
     <div class="panel hidden" id="panel-keypad">
       <div class="code-row" id="typed-code"></div>
       <div class="keys" id="keypad"></div>
-      <button class="back" data-back="panel-together" aria-label="Go back">&#8617;</button>
+      <button class="back" data-pad-back data-back="panel-together" aria-label="Go back">&#8617;</button>
     </div>
   </div>
 
